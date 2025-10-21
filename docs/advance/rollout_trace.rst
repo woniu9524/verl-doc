@@ -1,125 +1,123 @@
-Trace Function Usage Instructions
+Trace 函数使用说明
 ========================================
 
-Last updated: 07/10/2025.
+最后更新：2025 年 10 月 7 日。
 
-Applicable Scenarios
+适用场景
 --------------------
 
-Agentic RL involves multiple turns of conversations, tool invocations, and user interactions during the rollout process. During the Model Training process, it is necessary to track function calls, inputs, and outputs to understand the flow path of data within the application. The Trace feature helps, in complex multi-round conversations, to view the transformation of data during each interaction and the entire process leading to the final output by recording the inputs, outputs, and corresponding timestamps of functions, which is conducive to understanding the details of how the model processes data and optimizing the training results.
+Agentic RL 在推出过程中涉及多轮对话、工具调用和用户交互。在模型训练过程中，需要跟踪函数调用、输入和输出来理解应用程序内的数据流路径。Trace 功能有助于在复杂的多轮对话中，通过记录函数的输入、输出和相应的时间戳，查看每次交互及导致最终输出的整个过程中数据的转换，这有利于理解模型处理数据的细节并优化训练结果。
 
-The Trace feature integrates commonly used Agent trace tools, including wandb weave and mlflow, which are already supported. Users can choose the appropriate trace tool according to their own needs and preferences. Here, we introduce the usage of each tool.
+Trace 功能集成了常用的 Agent trace 工具，包括 wandb weave 和 mlflow，这些工具已得到支持。用户可以根据自己的需求和偏好选择合适的 trace 工具。在此，我们将介绍每种工具的使用方法。
 
 
-Trace Parameter Configuration
+Trace 参数配置
 -----------------------------
 
-- ``actor_rollout_ref.rollout.trace.backend=mlflow|weave`` # the trace backend type
-- ``actor_rollout_ref.rollout.trace.token2text=True`` # To show decoded text in trace view
+- ``actor_rollout_ref.rollout.trace.backend=mlflow|weave`` # trace 后端类型
+- ``actor_rollout_ref.rollout.trace.token2text=True`` # 在 trace 视图中显示解码后的文本
 
 
-Glossary
+术语表
 --------
 
 +----------------+------------------------------------------------------------------------------------------------------+
-| Object         | Explaination                                                                                         |
+| 对象           | 说明                                                                                                 |
 +================+======================================================================================================+
-| trajectory     | A complete multi-turn conversation includes:                                                         |
-|                | 1. LLM output at least once                                                                          |
-|                | 2. Tool Call                                                                                         |
+| trajectory     | 一次完整的长轮对话，包括：                                                                           |
+|                | 1. LLM 输出至少一次                                                                                  |
+|                | 2. 工具调用                                                                                          |
 +----------------+------------------------------------------------------------------------------------------------------+
-| step           | The training step corresponds to the global_steps variable in the trainer                            |
+| step           | 训练步数，对应 trainer 中的 global_steps 变量                                                           |
 +----------------+------------------------------------------------------------------------------------------------------+
-| sample_index   | The identifier of the sample, defined in the extra_info.index of the dataset. It is usually a number,|
-|                | but may also be a uuid in some cases.                                                                |
+| sample_index   | 样本的标识符，在数据集的 extra_info.index 中定义。通常是一个数字，但在某些情况下也可能是一个 uuid。 |
 +----------------+------------------------------------------------------------------------------------------------------+
-| rollout_n      | In the GROP algorithm, each sample is rolled out n times. rollout_n represents the serial number of  |
-|                | the rollout.                                                                                         |
+| rollout_n      | 在 GROP 算法中，每个样本会进行 n 次 rollout。rollout_n 表示 rollout 的序号。                         |
 +----------------+------------------------------------------------------------------------------------------------------+
-| validate       | Whether the test dataset is used for evaluation?                                                     |
+| validate       | 是否使用测试数据集进行评估？                                                                         |
 +----------------+------------------------------------------------------------------------------------------------------+
 
-Rollout trace functions
+Rollout trace 函数
 -----------------------
 
-There are 2 functions used for tracing:
+有两个用于 tracing 的函数：
 
-1. ``rollout_trace_op``: This is a decorator function used to mark the functions to trace. In default, only few method has it, you can add it to more functions to trace more infor.
-2. ``rollout_trace_attr``: This function is used to mark the entry of a trajectory and input some info to trace. If you add new type of agent, you may need to add it to enable trace.
+1. ``rollout_trace_op``：这是一个装饰器函数，用于标记需要 trace 的函数。默认情况下，只有少数方法带有此装饰器，您可以将其添加到更多函数以 trace 更多信息。
+2. ``rollout_trace_attr``：此函数用于标记 trajectory 的入口点并输入一些信息进行 trace。如果您添加了新型 agent，可能需要添加此函数以启用 trace。
 
 
-Usage of wandb weave
+wandb weave 使用方法
 --------------------
 
-1.1 Basic Configuration
+1.1 基本配置
 ~~~~~~~~~~~~~~~~~~~~~~~
 
-1. Set the ``WANDB_API_KEY`` environment variable
-2. Configuration Parameters
+1. 设置 ``WANDB_API_KEY`` 环境变量
+2. 配置参数
 
    1. ``actor_rollout_ref.rollout.trace.backend=weave``
-   2. ``trainer.logger=['console', 'wandb']``: This item is optional. Trace and logger are independent functions. When using Weave, it is recommended to also enable the wandb logger to implement both functions in one system.
+   2. ``trainer.logger=['console', 'wandb']``：此项为可选。Trace 和 logger 是独立的功能。使用 Weave 时，建议同时启用 wandb logger 以在一个系统中实现这两种功能。
    3. ``trainer.project_name=$project_name``
    4. ``trainer.experiment_name=$experiment_name``
-   5. ``actor_rollout_ref.rollout.mode=async``: Since trace is mainly used for agentic RL, need to enable agent toop using async mode for either vllm or sglang.
+   5. ``actor_rollout_ref.rollout.mode=async``：由于 trace 主要用于 agentic RL，需要为 vllm 或 sglang 启用 agent tool 的异步模式。
 
-Note:
-The Weave Free Plan comes with a default monthly network traffic allowance of 1GB. During the training process, the amount of trace data generated is substantial, reaching dozens of gigabytes per day, so it is necessary to select an appropriate wandb plan.
+注意：
+Weave 免费版每月提供 1GB 的网络流量额度。在训练过程中，生成的 trace 数据量非常大，每天可能达到几十 GB，因此需要选择合适的 wandb 套餐。
 
 
-1.2 View Trace Logs
+1.2 查看 Trace 日志
 ~~~~~~~~~~~~~~~~~~~
 
-After executing the training, on the project page, you can see the WEAVE sidebar. Click Traces to view it.
+执行训练后，在项目页面，您可以看到 WEAVE 侧边栏。点击 Traces 即可查看。
 
-Each Trace project corresponds to a trajectory. You can filter and select the trajectories you need to view by step, sample_index, rollout_n, and experiment_name.
+每个 Trace 项目对应一个 trajectory。您可以通过 step、sample_index、rollout_n 和 experiment_name 来过滤和选择您需要查看的 trajectory。
 
-After enabling token2text, prompt_text and response_text will be automatically added to the output of ToolAgentLoop.run, making it convenient to view the input and output content.
+启用 token2text 后，prompt_text 和 response_text 会自动添加到 ToolAgentLoop.run 的输出中，方便查看输入和输出内容。
 
 .. image:: https://github.com/eric-haibin-lin/verl-community/blob/main/docs/weave_trace_list.png?raw=true
 
-1.3 Compare Trace Logs
+1.3 对比 Trace 日志
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Weave can select multiple trace items and then compare the differences among them.
+Weave 可以选择多个 trace 项目，然后对比它们之间的差异。
 
 .. image:: https://github.com/eric-haibin-lin/verl-community/blob/main/docs/weave_trace_compare.png?raw=true
 
-Usage of mlflow
+mlflow 使用方法
 ---------------
 
-1. Basic Configuration
+1. 基本配置
 ~~~~~~~~~~~~~~~~~~~~~~
 
-1. Set the ``MLFLOW_TRACKING_URI`` environment variable, which can be:
+1. 设置 ``MLFLOW_TRACKING_URI`` 环境变量，它可以是：
 
-   1. Http and https URLs corresponding to online services
-   2. Local files or directories, such as ``sqlite:////tmp/mlruns.db``, indicate that data is stored in ``/tmp/mlruns.db``. When using local files, it is necessary to initialize the file first (e.g., start the UI: ``mlflow ui --backend-store-uri sqlite:////tmp/mlruns.db``) to avoid conflicts when multiple workers create files simultaneously.
+   1. 对应在线服务的 http 和 https URL
+   2. 本地文件或目录，例如 ``sqlite:////tmp/mlruns.db``，表示数据存储在 ``/tmp/mlruns.db``。使用本地文件时，需要先初始化文件（例如，启动 UI：``mlflow ui --backend-store-uri sqlite:////tmp/mlruns.db``），以避免多个 worker 同时创建文件时发生冲突。
 
-2. Configuration Parameters
+2. 配置参数
 
    1. ``actor_rollout_ref.rollout.trace.backend=mlflow``
-   2. ``trainer.logger=['console', 'mlflow']``. This item is optional. Trace and logger are independent functions. When using mlflow, it is recommended to also enable the mlflow logger to implement both functions in one system.
+   2. ``trainer.logger=['console', 'mlflow']``。此项为可选。Trace 和 logger 是独立的功能。使用 mlflow 时，建议同时启用 mlflow logger 以在一个系统中实现这两种功能。
    3. ``trainer.project_name=$project_name``
    4. ``trainer.experiment_name=$experiment_name``
 
 
-2. View Log
+2. 查看日志
 ~~~~~~~~~~~
 
-Since ``trainer.project_name`` corresponds to Experiments in mlflow, in the mlflow view, you need to select the corresponding project name, then click the "Traces" tab to view traces. Among them, ``trainer.experiment_name`` corresponds to the experiment_name of tags, and tags corresponding to step, sample_index, rollout_n, etc., are used for filtering and viewing.
+由于 ``trainer.project_name`` 对应 mlflow 中的 Experiments，在 mlflow 视图中，您需要选择对应的项目名称，然后点击“Traces”选项卡来查看 traces。其中，``trainer.experiment_name`` 对应 tags 中的 experiment_name，而 step、sample_index、rollout_n 等对应的 tags 用于过滤和查看。
 
-For example, searching for ``"tags.step = '1'"`` can display all trajectories of step 1.
+例如，搜索 ``"tags.step = '1'"`` 可以显示 step 1 的所有 trajectory。
 
 .. image:: https://github.com/eric-haibin-lin/verl-community/blob/main/docs/mlflow_trace_list.png?raw=true
 
-Opening one of the trajectories allows you to view each function call process within it.
+打开其中一个 trajectory，您可以看到其中的每个函数调用过程。
 
-After enabling token2text, prompt_text and response_text will be automatically added to the output of ToolAgentLoop.run, making it convenient to view the content.
+启用 token2text 后，prompt_text 和 response_text 会自动添加到 ToolAgentLoop.run 的输出中，方便查看内容。
 
 .. image:: https://github.com/eric-haibin-lin/verl-community/blob/main/docs/mlflow_trace_view.png?raw=true
 
-Note:
+注意：
 
-1. mlflow does not support comparing multiple traces
-2. rollout_trace can not associate the mlflow trace with the run, so the trace content cannot be seen in the mlflow run logs.
+1. mlflow 不支持对比多个 traces
+2. rollout_trace 无法将 mlflow trace 与 run 相关联，因此在 mlflow 运行日志中看不到 trace 内容。

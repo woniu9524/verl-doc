@@ -1,31 +1,17 @@
-Hardware Resource Needed for RL
+运行 RL 所需的硬件资源
 ===============================
 
-Last updated: 06/25/2025.
+最后更新: 2025年6月25日。
 
-Since RL requires more resources compared to regular training, 
-determining how much resources are needed to successfully run it before training 
-is a relatively difficult task. To provide more people with reference points for 
-resource selection when dealing with different models and tasks, this section is 
-mainly dedicated to introducing the environmental requirements based on experiments 
-we have conducted.
+相比常规训练，RL 需要更多资源，因此在训练前确定能成功运行所需的资源量是一项相对困难的任务。为了给更多人在处理不同模型和任务时选择资源提供参考点，本节主要介绍我们通过实验进行的软硬件环境需求。
 
-However, due to limited staff and equipment resources, we also hope for more 
-contributions from the open-source community. When submitting a PR, it is necessary 
-to provide a script to be added to the example/tuning scripts.
+然而，由于人力和设备资源的限制，我们也期望开源社区能做出更多贡献。在提交 PR 时，需要提供一个可添加到 `examples/tuning` 脚本的脚本。
 
-We need two types of scripts: one is the configuration that can run with the **minimum 
-resources(min)**, and the other is the configuration that runs with **recommended resources(recommended)**. For the former, 
-it can be understood as a script that can run after applying all memory optimization techniques 
-(e.g., offload, gradient checkpointing). For the latter, it can be understood as a script that 
-can run while avoiding operations that incur additional time overhead as much as possible (targetting best throughput).
+我们需要两种类型的脚本：一种是可以使用**最小资源 (min)** 运行的配置，另一种是可以使用**推荐资源 (recommended)** 运行的配置。前者可以理解为应用了所有内存优化技术（例如 offload，gradient checkpointing）后可以运行的脚本。后者可以理解为在尽可能避免额外时间开销的操作（目标是最佳吞吐量）下可以运行的脚本。
 
-When defining script names, please follow this format: 
-``[model]_[task]_[gpunums]_[device]_[train]_[infer].sh``. This will effectively improve 
-the script's recognizability. You can place the script under the ``examples/tuning/`` directory.
+在定义脚本名称时，请遵循此格式： ``[model]_[task]_[gpunums]_[device]_[train]_[infer].sh``。这将有效地提高脚本的可识别度。您可以将脚本放置在 ``examples/tuning/`` 目录下。
 
-If you happen to have a configuration that has already been tested, we welcome you to submit 
-a PR and include a screenshot from Wandb or other verifiable evidence.
+如果您恰好有已测试过的配置，欢迎您提交 PR 并附上来自 Wandb 或其他可验证证据的截图。
 
 ----------------------------------------
 

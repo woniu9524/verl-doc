@@ -1,33 +1,33 @@
-# On-Policy RL with Optimal Reward Baseline (OPO)
+# 基于最优奖励基线的同策略强化学习 (OPO)
 
-Last updated: 06/02/2025.
+最后更新：2025年6月2日。
 
-Loose on-policy constraints and suboptimal baselines in reinforcement learning often lead to training instability such as large policy shifts and entropy collapse. OPO addresses these challenges by using exact on-policy training with the theretically optimal reward baseline for advantage estimation. It achieves lower policy shifts and higher output entropy, encouraging more diverse and less repetitive responses.
+强化学习中宽松的同策略约束和次优基线常常导致训练不稳定，例如策略大幅度变化和熵崩溃。OPO 通过使用精确的同策略训练和理论最优的奖励基线进行优势估计来解决这些挑战。它实现了更低的策略变化和更高的输出熵，鼓励更多样化、重复性更低的回应。
 
-OPO uses group sampling to generate multiple outputs for each input like GRPO. Unlike group-based algorithms which typically use the mean reward of a group as its baseline, OPO employs a theoretically optimal baseline: the length-weighted reward of the group. It also  omits the standard deviation normalization. By adopting these two key components, OPO enables the training of a single policy model with the objective of maximizing only the expected reward. For more detailes, refer to the original paper [On-Policy RL with Optimal Reward Baseline](https://arxiv.org/pdf/2505.23585).
+OPO 使用分组采样为每个输入生成多个输出，类似于 GRPO。与通常使用组的平均奖励作为基线的基于组的算法不同，OPO 采用理论最优基线：组的长度加权奖励。它还省略了标准差归一化。通过采用这两个关键组件，OPO 能够仅以最大化期望奖励为目标来训练单一策略模型。有关更多详细信息，请参阅原始论文 [基于最优奖励基线的同策略强化学习](https://arxiv.org/pdf/2505.23585)。
 
-## Key Components
+## 关键组件
 
-- Exact On-Policy Training: always generates responses from the current policy, without using any pre-generated data or off-policy data.
-- Optimal Reward Baseline: uses a length-weighted reward of the group as the baseline for normalizing the rewards.
+- 精确的同策略训练：始终从当前策略生成回应，不使用任何预生成的数据或离策略数据。
+- 最优奖励基线：使用组的长度加权奖励作为归一化奖励的基线。
 
-## Configuration
+## 配置
 
-To configure OPO within the framework, use the following YAML settings. These parameters are crucial for enabling exact on-policy training and activating the optimal reward baseline.
+要在框架内配置 OPO，请使用以下 YAML 设置。这些参数对于启用精确的同策略训练和激活最优奖励基线至关重要。
 
 ```yaml
 algorithm:
-  adv_estimator: opo  # Use OPO for optimal reward baseline 
+  adv_estimator: opo  # 使用 OPO 优化奖励基线
 data:
   train_batch_size: 1024
 actor_rollout_ref:
   actor:
-    ppo_mini_batch_size: 1024 # ppo_mini_batch_size should equal to train_batch_size to enable exact on-policy training
-    entropy_coeff: 0 # disable entropy regularization
-    use_kl_loss: False # disable kl regularization
-    kl_loss_coef: 0 
+    ppo_mini_batch_size: 1024 # ppo_mini_batch_size 应等于 train_batch_size 以启用精确的同策略训练
+    entropy_coeff: 0 # 禁用熵正则化
+    use_kl_loss: False # 禁用 KL 正则化
+    kl_loss_coef: 0
 ```
 
-## Advanced Extensions
+## 高级扩展
 
-OPO can also be extended to other algorithms like RLOO and Reinforce++. It just needs to adjust their configurations to enable exact on-policy training and incorporate the optimal length-weighted reward baseline with minimal modifications to their advantage estimation functions.
+OPO 还可以扩展到 RLOO 和 Reinforce++ 等其他算法。只需调整它们的配置以启用精确的同策略训练，并结合最优的长度加权奖励基线，同时对其优势估计函数进行最小的修改。

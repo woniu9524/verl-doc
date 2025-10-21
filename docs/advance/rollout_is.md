@@ -1,261 +1,261 @@
-# Rollout Importance Sampling
+# 策略回滚重要性采样
 
-Last updated: 10/11/2025.
+最后更新：2025年11月10日。
 
-This document provides a comprehensive overview of the Rollout Importance Sampling (IS) implementation in verl.
+本文档提供了 verl 中策略回滚重要性采样 (IS) 实现的全面概述。
 
-## References
+## 参考资料
 
-- [When Speed Kills Stability: Demystifying RL Collapse from the Training-Inference Mismatch](https://yingru.notion.site/When-Speed-Kills-Stability-271211a558b7808d8b12d403fd15edda)
-- [Your Efficient RL Framework Secretly Brings You Off-Policy RL Training](https://fengyao.notion.site/off-policy-rl)
+- [速度如何扼杀稳定性：从训练-推理不匹配中揭示强化学习崩溃](https://yingru.notion.site/When-Speed-Kills-Stability-271211a558b7808d8b12d403fd15edda)
+- [你的高效强化学习框架在秘密地为你带来离策略训练](https://fengyao.notion.site/off-policy-rl)
 
-## Overview
+## 概述
 
-Rollout Importance Sampling corrects for distribution mismatch between:
-- **Rollout policy**: e.g., vLLM with BFloat16
-- **Training policy**: e.g., FSDP with FP32
+策略回滚重要性采样用于校正在以下两者之间的分布不匹配：
+- **回滚策略**：例如，vLLM 配合 BFloat16
+- **训练策略**：例如，FSDP 配合 FP32
 
-This mismatch can lead to biased gradient estimates and unstable training. Rollout IS applies importance sampling weights to correct these biases.
+这种不匹配可能导致梯度估计有偏差和训练不稳定。策略回滚 IS 应用重要性采样权重来纠正这些偏差。
 
-## Configuration
+## 配置
 
 ```yaml
-# Rollout IS configuration (all in algorithm config)
+# 策略回滚 IS 配置（全部在算法配置中）
 algorithm:
-  # Main control: set threshold to enable (null = disabled)
+  # 主要控制：设置阈值以启用（null = 禁用）
   rollout_is_threshold: 2.0
-  # Whether to apply weights to loss (default: false = metrics only)
+  # 是否将权重应用于损失（默认为 false = 仅指标）
   rollout_is: true
-  rollout_is_threshold_lower: null  # Auto-reciprocal
+  rollout_is_threshold_lower: null  # 自动倒数
   rollout_is_level: token
   rollout_is_mode: truncate
   rollout_is_veto_threshold: 1e-4
 
-# REQUIRED: Enable log prob calculation
+# 必需：启用 log prob 计算
 actor_rollout_ref:
   rollout:
     calculate_log_probs: true
 ```
 
-Key features:
-- ✅ Three aggregation levels: token, sequence, geometric
-- ✅ Two bounding modes: truncate, mask
-- ✅ Dual threshold support (upper/lower)
-- ✅ Veto mechanism for catastrophic outliers
-- ✅ 30+ comprehensive metrics
-- ✅ Log-space computation for numerical stability
-- ✅ Memory-efficient implementation
+主要特点：
+- ✅ 三种聚合级别：token、sequence、geometric
+- ✅ 两种界限模式：truncate、mask
+- ✅ 双阈值支持（上限/下限）
+- ✅ 否决机制应对灾难性异常值
+- ✅ 30+ 项全面指标
+- ✅ 对数空间计算以提高数值稳定性
+- ✅ 内存高效的实现
 
-## Files
+## 文件
 
-### **Core Implementation**
+### **核心实现**
 
-- `verl/trainer/ppo/mismatch_helper.py` - Contains `compute_rollout_importance_weights()` and `compute_is_metrics()`
-- `verl/trainer/ppo/core_algos.py` - Rollout IS integration with PPO
-- `verl/workers/actor/dp_actor.py` - Metrics collection and logging
+- `verl/trainer/ppo/mismatch_helper.py` - 包含 `compute_rollout_importance_weights()` 和 `compute_is_metrics()`
+- `verl/trainer/ppo/core_algos.py` - PPO 与策略回滚 IS 的集成
+- `verl/workers/actor/dp_actor.py` - 指标收集和日志记录
 
-### **Configuration Files**
+### **配置文件**
 
-- `verl/trainer/config/algorithm.py` - Rollout IS parameters in `AlgoConfig`
-- `verl/workers/config/actor.py` - Rollout IS parameters in `ActorConfig`
-- `verl/trainer/config/actor/actor.yaml` - Rollout IS configuration section
-- `verl/trainer/config/ppo_trainer.yaml` - Algorithm config with rollout IS
+- `verl/trainer/config/algorithm.py` - `AlgoConfig` 中的策略回滚 IS 参数
+- `verl/workers/config/actor.py` - `ActorConfig` 中的策略回滚 IS 参数
+- `verl/trainer/config/actor/actor.yaml` - 策略回滚 IS 配置部分
+- `verl/trainer/config/ppo_trainer.yaml` - 包含策略回滚 IS 的算法配置
 
-### **Documentation**
+### **文档**
 
-- `docs/examples/config.rst` - Configuration parameter descriptions
+- `docs/examples/config.rst` - 配置参数描述
 
-### **Example Scripts**
+### **示例脚本**
 
-- `recipe/dapo/run_dapo_qwen2.5_32b_rollout_is.sh` - DAPO example with rollout IS
-- `examples/rollout_importance_sampling/README.md` - Comprehensive usage guide
-- `examples/rollout_importance_sampling/run_with_rollout_is.sh` - Basic example
+- `recipe/dapo/run_dapo_qwen2.5_32b_rollout_is.sh` - 带有策略回滚 IS 的 DAPO 示例
+- `examples/rollout_importance_sampling/README.md` - 全面的使用指南
+- `examples/rollout_importance_sampling/run_with_rollout_is.sh` - 基本示例
 
-### **Tests**
+### **测试**
 
-- `tests/trainer/ppo/test_rollout_is.py` - Unit tests
-- `tests/trainer/ppo/test_rollout_is_integration.py` - Integration tests
+- `tests/trainer/ppo/test_rollout_is.py` - 单元测试
+- `tests/trainer/ppo/test_rollout_is_integration.py` - 集成测试
 
-## Configuration Parameters
+## 配置参数
 
-### `algorithm.rollout_is_threshold` (float or null)
-**Main on/off switch.** Upper threshold for IS weights.
-- `null` = disabled (no computation, no metrics)
-- `float` value (e.g., 2.0) = enabled (compute weights and metrics)
+### `algorithm.rollout_is_threshold` (float 或 null)
+**主要开关。** IS 权重的上限阈值。
+- `null` = 禁用（不计算，无指标）
+- `float` 值（例如，2.0） = 启用（计算权重和指标）
 
 ### `algorithm.rollout_is` (bool)
-Whether to apply IS weights to policy loss. Default: `False`
-- `true` = apply weights to loss (full IS correction)
-- `false` = compute metrics only (useful for monitoring before enabling)
+是否将 IS 权重应用于策略损失。默认值：`False`
+- `true` = 将权重应用于损失（完整 IS 校正）
+- `false` = 仅计算指标（在启用前用于监控很有用）
 
-**Recommended threshold ranges:**
-- Token level: 1.5 - 5.0
-- Sequence level: 2.0 - 10.0
-- Geometric level: 1.0002 - 1.001
+**推荐的阈值范围：**
+- Token 级别：1.5 - 5.0
+- Sequence 级别：2.0 - 10.0
+- Geometric 级别：1.0002 - 1.001
 
-### `algorithm.rollout_is_threshold_lower` (float or null)
-Lower threshold for IS weights. If `null`, defaults to 1/upper (reciprocal).
+### `algorithm.rollout_is_threshold_lower` (float 或 null)
+IS 权重的下限阈值。如果为 `null`，则默认为 1/upper（倒数）。
 
 ### `algorithm.rollout_is_level` (str)
-Aggregation level for IS weights:
-- `"token"`: Per-token ratios
-- `"sequence"`: Product of ratios
-- `"geometric"`: Geometric mean (experimental)
+IS 权重的聚合级别：
+- `"token"`：每个 token 的比率
+- `"sequence"`：比率的乘积
+- `"geometric"`：几何平均值（实验性）
 
 ### `algorithm.rollout_is_mode` (str)
-Bounding mode:
-- `"truncate"`: Cap weights at upper threshold only
-- `"mask"`: Zero out weights outside [lower, upper]
+界限模式：
+- `"truncate"`：仅将权重限制在上限
+- `"mask"`：将权重置零，使其位于 [lower, upper] 之外
 
 ### `algorithm.rollout_is_veto_threshold` (float)
-Per-token veto threshold. If any token ratio < this, entire sequence is rejected.
-Default: `1e-4` (ratio 10,000x off)
+每个 token 的否决阈值。如果任何 token 的比率 < 此值，则整个 sequence 被拒绝。
+默认值：`1e-4`（比率误差 10,000 倍）
 
-## Usage
+## 用法
 
-### Basic Setup
+### 基本设置
 
 ```yaml
 algorithm:
-  rollout_is_threshold: 2.0  # Main control
-  rollout_is: true           # Apply to loss (default: false)
+  rollout_is_threshold: 2.0  # 主要控制
+  rollout_is: true           # 应用于损失（默认：false）
   rollout_is_level: token
   rollout_is_mode: truncate
 
 actor_rollout_ref:
   rollout:
-    calculate_log_probs: true  # Required!
+    calculate_log_probs: true  # 必需！
 ```
 
-### Metrics
+### 指标
 
-All metrics are prefixed with `mismatch/`. For example, `rollout_is_mean` appears as `mismatch/rollout_is_mean` in logs.
+所有指标都以 `mismatch/` 为前缀。例如，`rollout_is_mean` 在日志中显示为 `mismatch/rollout_is_mean`。
 
-#### **Core IS Weight Metrics**
+#### **核心 IS 权重指标**
 
-- **`rollout_is_mean`**: Mean importance sampling weight across all valid tokens
-  - **Ideal value**: Close to 1.0 (indicates minimal distribution mismatch)
-  - **Warning**: < 0.5 or > 2.0 suggests significant policy mismatch
+- **`rollout_is_mean`**：所有有效 token 的平均重要性采样权重
+  - **理想值**：接近 1.0（表示分布不匹配最小）
+  - **警告**：< 0.5 或 > 2.0 表明策略不匹配显著
 
-- **`rollout_is_std`**: Standard deviation of IS weights
-  - **Ideal value**: < 0.5 for stable training
-  - **Warning**: > 1.0 indicates high variance, may need tighter thresholds
+- **`rollout_is_std`**：IS 权重的标准差
+  - **理想值**：< 0.5 以实现稳定训练
+  - **警告**：> 1.0 表明方差较高，可能需要更严格的阈值
 
-- **`rollout_is_min`**: Minimum IS weight observed
-  - Shows the most underweighted token/sequence
+- **`rollout_is_min`**：观察到的最小 IS 权重
+  - 显示了被低估最多的 token/sequence
 
-- **`rollout_is_max`**: Maximum IS weight observed (before truncation/masking)
-  - Shows the most overweighted token/sequence
-  - Compare with `rollout_is_threshold` to see truncation impact
+- **`rollout_is_max`**：观察到的最大 IS 权重（在截断/屏蔽之前）
+  - 显示了被高估最多的 token/sequence
+  - 与 `rollout_is_threshold` 比较以了解截断的影响
 
-#### **Effective Sample Size**
+#### **有效样本量**
 
-- **`rollout_is_eff_sample_size`**: Effective sample size after IS weighting
-  - **Formula**: `1 / mean(weights²)` where weights are normalized
-  - **Range**: 0.0 to 1.0 (as fraction of original batch)
-  - **Ideal value**: > 0.5 (retaining at least 50% effective samples)
-  - **Warning**: < 0.3 means high variance, losing too many effective samples
+- **`rollout_is_eff_sample_size`**：IS 加权后的有效样本量
+  - **公式**：`1 / mean(weights²)`，其中权重已归一化
+  - **范围**：0.0 到 1.0（占原始 batch 的比例）
+  - **理想值**：> 0.5（保留至少 50% 的有效样本）
+  - **警告**：< 0.3 表示方差很高，丢失了过多的有效样本
 
-#### **Veto Mechanism Metrics**
+#### **否决机制指标**
 
-- **`rollout_is_veto_fraction`**: Fraction of sequences rejected by veto mechanism
-  - **Ideal value**: < 0.05 (less than 5% vetoed)
-  - **Warning**: > 0.1 suggests policies are too different or numerical issues
+- **`rollout_is_veto_fraction`**：被否决机制拒绝的 sequences 的比例
+  - **理想值**：< 0.05（否决小于 5%）
+  - **警告**：> 0.1 表明策略差异过大或存在数值问题
 
-- **`rollout_is_catastrophic_token_fraction`**: Fraction of tokens below veto threshold
-  - Identifies problematic tokens before sequence-level veto
-  - **Warning**: > 0.01 indicates widespread distribution issues
+- **`rollout_is_catastrophic_token_fraction`**：低于否决阈值的 token 的比例
+  - 在 sequence 级别否决之前识别有问题的 token
+  - **警告**：> 0.01 表明存在普遍的分布问题
 
-#### **Threshold Exceedance Metrics**
+#### **阈值超出指标**
 
-- **`rollout_is_ratio_fraction_high`**: Fraction of weights exceeding upper threshold
-  - Shows how often truncation/masking occurs on high end
-  - **Ideal value**: < 0.1 (most weights within bounds)
+- **`rollout_is_ratio_fraction_high`**：超出上限阈值的权重的比例
+  - 显示了在高位发生截断/屏蔽的频率
+  - **理想值**：< 0.1（大多数权重在界限内）
 
-- **`rollout_is_ratio_fraction_low`**: Fraction of weights below lower threshold
-  - Shows how often masking occurs on low end (mask mode only)
-  - **Ideal value**: < 0.1
+- **`rollout_is_ratio_fraction_low`**：低于下限阈值的权重的比例
+  - 显示了在低位发生屏蔽的频率（仅限 mask 模式）
+  - **理想值**：< 0.1
 
-#### **Sequence-Level Metrics** (for sequence/geometric modes)
+#### **Sequence-Level 指标**（用于 sequence/geometric 模式）
 
-- **`rollout_is_seq_mean`**: Mean IS weight at sequence level
-  - Should match `rollout_is_mean` for sequence-level aggregation
+- **`rollout_is_seq_mean`**：Sequence 级别的平均 IS 权重
+  - 对于 sequence 级别的聚合，应与 `rollout_is_mean` 匹配
 
-- **`rollout_is_seq_std`**: Standard deviation of sequence-level IS weights
+- **`rollout_is_seq_std`**：Sequence 级别 IS 权重的标准差
 
-- **`rollout_is_seq_min`**: Minimum sequence-level IS weight
+- **`rollout_is_seq_min`**：最小的 sequence 级别 IS 权重
 
-- **`rollout_is_seq_max`**: Maximum sequence-level IS weight
+- **`rollout_is_seq_max`**：最大的 sequence 级别 IS 权重
 
-- **`rollout_is_seq_max_deviation`**: Maximum absolute deviation from 1.0 at sequence level
-  - **Ideal value**: < 1.0
-  - Shows worst-case sequence mismatch
+- **`rollout_is_seq_max_deviation`**：Sequence 级别上与 1.0 的最大绝对偏差
+  - **理想值**：< 1.0
+  - 显示最坏情况的 sequence 不匹配
 
-- **`rollout_is_seq_fraction_high`**: Fraction of sequences exceeding upper threshold
+- **`rollout_is_seq_fraction_high`**：超出上限阈值的 sequences 的比例
 
-- **`rollout_is_seq_fraction_low`**: Fraction of sequences below lower threshold
+- **`rollout_is_seq_fraction_low`**：低于下限阈值的 sequences 的比例
 
-#### **Masking Metrics** (mask mode only)
+#### **Masking 指标**（仅限 mask 模式）
 
-- **`rollout_is_masked_fraction`**: Fraction of tokens masked (set to zero)
-  - **Ideal value**: < 0.1
-  - **Warning**: > 0.3 means losing too much data
+- **`rollout_is_masked_fraction`**：被屏蔽（置零）的 token 的比例
+  - **理想值**：< 0.1
+  - **警告**：> 0.3 表示丢失了过多数据
 
-- **`rollout_is_seq_masked_fraction`**: Fraction of sequences with at least one masked token
-  - Shows sequence-level impact of masking
+- **`rollout_is_seq_masked_fraction`**：至少有一个被屏蔽 token 的 sequences 的比例
+  - 显示了屏蔽对 sequence 级别的 ao 响
 
-#### **Distribution Mismatch Metrics** (Training vs Rollout Policy)
+#### **分布不匹配指标**（训练策略 vs 回滚策略）
 
-- **`mismatch_training_ppl`**: Perplexity of training policy (e.g., FSDP FP32)
-  - **Formula**: `exp(-mean(log_probs))`
-  - Lower is better (model is more confident)
+- **`mismatch_training_ppl`**：训练策略（例如，FSDP FP32）的困惑度
+  - **公式**：`exp(-mean(log_probs))`
+  - 值越低越好（模型越自信）
 
-- **`mismatch_rollout_ppl`**: Perplexity of rollout policy (e.g., vLLM BF16)
-  - Should be close to `mismatch_training_ppl` if policies match well
+- **`mismatch_rollout_ppl`**：回滚策略（例如，vLLM BF16）的困惑度
+  - 如果策略匹配良好，应接近 `mismatch_training_ppl`
 
-- **`mismatch_ppl_ratio`**: Ratio of training PPL to rollout PPL
-  - **Formula**: `exp(mean(log(training_ppl / rollout_ppl)))`
-  - **Ideal value**: Close to 1.0
-  - **Meaning**: > 1.0 means training is less confident than rollout
+- **`mismatch_ppl_ratio`**：训练 PPL 与回滚 PPL 的比率
+  - **公式**：`exp(mean(log(training_ppl / rollout_ppl)))`
+  - **理想值**：接近 1.0
+  - **含义**：> 1.0 表示训练的置信度低于回滚
 
-- **`mismatch_training_log_ppl`**: Log perplexity of training policy
-  - Useful for identifying trends (linear scale)
+- **`mismatch_training_log_ppl`**：训练策略的对数困惑度
+  - 有助于识别趋势（线性尺度）
 
-- **`mismatch_rollout_log_ppl`**: Log perplexity of rollout policy
+- **`mismatch_rollout_log_ppl`**：回滚策略的对数困惑度
 
-- **`mismatch_log_ppl_diff`**: Mean difference in log perplexities
-  - **Formula**: `mean(log_ppl_rollout - log_ppl_training)`
-  - **Ideal value**: Close to 0.0
-  - Sign indicates which policy is more confident
+- **`mismatch_log_ppl_diff`**：对数困惑度均值差
+  - **公式**：`mean(log_ppl_rollout - log_ppl_training)`
+  - **理想值**：接近 0.0
+  - 符号指示哪个策略更自信
 
-- **`mismatch_log_ppl_abs_diff`**: Mean absolute log perplexity difference
-  - Magnitude of mismatch regardless of direction
+- **`mismatch_log_ppl_abs_diff`**：对数困惑度绝对差均值
+  - 不考虑方向的错配幅度
 
-- **`mismatch_log_ppl_diff_max`**: Maximum log perplexity difference across sequences
-  - Identifies worst-case sequence
+- **`mismatch_log_ppl_diff_max`**：sequences 之间的最大对数困惑度差
+  - 识别最坏情况的 sequence
 
-- **`mismatch_log_ppl_diff_min`**: Minimum log perplexity difference across sequences
+- **`mismatch_log_ppl_diff_min`**：最小对数困惑度差
 
-- **`mismatch_kl`**: KL divergence KL(π_rollout || π_training)
-  - **Formula**: `mean(log_prob_rollout - log_prob_training)`
-  - **Ideal value**: Close to 0.0 (policies match)
-  - **Warning**: > 0.1 indicates significant mismatch
-  - **Note**: Can be negative (rollout is less confident)
+- **`mismatch_kl`**：KL 散度 KL(π_rollout || π_training)
+  - **公式**：`mean(log_prob_rollout - log_prob_training)`
+  - **理想值**：接近 0.0（策略匹配）
+  - **警告**：> 0.1 表明错配显著
+  - **注意**：可能为负（回滚策略的置信度较低）
 
-- **`mismatch_k3_kl`**: K3 KL estimator
-  - **Formula**: `mean(exp(log_ratio) - log_ratio - 1)`
-  - More stable for small KL values
-  - Always non-negative
+- **`mismatch_k3_kl`**：K3 KL 估计量
+  - **公式**：`mean(exp(log_ratio) - log_ratio - 1)`
+  - 对于小的 KL 值更稳定
+  - 始终非负
 
-#### **Example: Accessing Metrics in Code**
+#### **示例：在代码中访问指标**
 
 ```python
-# Metrics are returned from compute_rollout_importance_weights
+# 指标由 compute_rollout_importance_weights 返回
 from verl.trainer.ppo.mismatch_helper import compute_rollout_importance_weights
 
 weights_proto, metrics = compute_rollout_importance_weights(
-    old_log_prob=training_log_probs,      # from training policy
-    rollout_log_prob=rollout_log_probs,   # from rollout policy
+    old_log_prob=training_log_probs,      # 来自训练策略
+    rollout_log_prob=rollout_log_probs,   # 来自回滚策略
     response_mask=response_mask,
     rollout_is_level="token",
     rollout_is_mode="truncate",
@@ -263,32 +263,32 @@ weights_proto, metrics = compute_rollout_importance_weights(
     rollout_is_veto_threshold=1e-4,
 )
 
-# All metrics have 'mismatch/' prefix
-print(f"Mean IS weight: {metrics['mismatch/rollout_is_mean']:.3f}")
-print(f"Effective sample size: {metrics['mismatch/rollout_is_eff_sample_size']:.3f}")
-print(f"Veto fraction: {metrics['mismatch/rollout_is_veto_fraction']:.3f}")
-print(f"KL divergence: {metrics['mismatch/mismatch_kl']:.3f}")
+# 所有指标都带有 'mismatch/' 前缀
+print(f"平均 IS 权重: {metrics['mismatch/rollout_is_mean']:.3f}")
+print(f"有效样本量: {metrics['mismatch/rollout_is_eff_sample_size']:.3f}")
+print(f"否决比例: {metrics['mismatch/rollout_is_veto_fraction']:.3f}")
+print(f"KL 散度: {metrics['mismatch/mismatch_kl']:.3f}")
 
-# Check for warning conditions
+# 检查警告条件
 if metrics['mismatch/rollout_is_mean'] < 0.5 or metrics['mismatch/rollout_is_mean'] > 2.0:
-    print("⚠️  Warning: Mean IS weight far from 1.0, significant policy mismatch detected")
+    print("⚠️  警告：平均 IS 权重远离 1.0，检测到显著的策略不匹配")
 
 if metrics['mismatch/rollout_is_eff_sample_size'] < 0.3:
-    print("⚠️  Warning: Low effective sample size, high variance in IS weights")
+    print("⚠️  警告：有效样本量低，IS 权重方差高")
 
 if metrics['mismatch/rollout_is_veto_fraction'] > 0.1:
-    print("⚠️  Warning: High veto fraction, policies may be too different")
+    print("⚠️  警告：高否决比例，策略可能差异过大")
 ```
 
-#### **Example: Monitoring Metrics During Training**
+#### **示例：在训练期间监控指标**
 
 ```python
-# In your training loop
+# 在你的训练循环中
 for epoch in range(num_epochs):
     for batch_idx, batch in enumerate(dataloader):
-        # ... rollout phase ...
+        # ... 回滚阶段 ...
 
-        # Compute IS weights and get metrics
+        # 计算 IS 权重并获取指标
         weights_proto, metrics = compute_rollout_importance_weights(
             old_log_prob=batch.old_log_prob,
             rollout_log_prob=batch.rollout_log_prob,
@@ -299,98 +299,98 @@ for epoch in range(num_epochs):
             rollout_is_veto_threshold=config.rollout_is_veto_threshold,
         )
 
-        # Log to tensorboard/wandb
+        # 记录到 tensorboard/wandb
         for metric_name, metric_value in metrics.items():
             logger.log_scalar(metric_name, metric_value, step=global_step)
 
-        # Use IS weights in training
+        # 在训练中使用 IS 权重
         is_weights = weights_proto.batch["rollout_is_weights"]
-        # ... apply weights to policy gradient ...
+        # ... 将权重应用于策略梯度 ...
 ```
 
-#### **Example: Conditional Alerting Based on Metrics**
+#### **示例：基于指标的条件警报**
 
 ```python
 def check_rollout_is_health(metrics, config):
-    """Check if rollout IS metrics indicate healthy training."""
+    """检查策略回滚 IS 指标是否表明训练健康。"""
     warnings = []
 
-    # Check mean IS weight
+    # 检查平均 IS 权重
     mean_weight = metrics['mismatch/rollout_is_mean']
     if mean_weight < 0.5 or mean_weight > 2.0:
-        warnings.append(f"Mean IS weight {mean_weight:.3f} is far from 1.0")
+        warnings.append(f"平均 IS 权重 {mean_weight:.3f} 远离 1.0")
 
-    # Check effective sample size
+    # 检查有效样本量
     ess = metrics['mismatch/rollout_is_eff_sample_size']
     if ess < 0.3:
-        warnings.append(f"Effective sample size {ess:.3f} is too low")
+        warnings.append(f"有效样本量 {ess:.3f} 过低")
 
-    # Check veto fraction
+    # 检查否决比例
     veto_frac = metrics['mismatch/rollout_is_veto_fraction']
     if veto_frac > 0.1:
-        warnings.append(f"Veto fraction {veto_frac:.3f} is too high")
+        warnings.append(f"否决比例 {veto_frac:.3f} 过高")
 
-    # Check variance
+    # 检查方差
     std = metrics['mismatch/rollout_is_std']
     if std > 1.0:
-        warnings.append(f"IS weight std {std:.3f} is too high")
+        warnings.append(f"IS 权重标准差 {std:.3f} 过高")
 
-    # Check KL divergence
+    # 检查 KL 散度
     kl = metrics['mismatch/mismatch_kl']
     if abs(kl) > 0.1:
-        warnings.append(f"KL divergence {kl:.3f} indicates significant mismatch")
+        warnings.append(f"KL 散度 {kl:.3f} 表明错配显著")
 
     if warnings:
-        print("⚠️  Rollout IS Health Warnings:")
+        print("⚠️  策略回滚 IS 健康警告：")
         for warning in warnings:
             print(f"  - {warning}")
         return False
     else:
-        print("✅ Rollout IS metrics look healthy")
+        print("✅ 策略回滚 IS 指标看起来健康")
         return True
 
-# Use in training
+# 在训练中使用
 _, metrics = compute_rollout_importance_weights(...)
 is_healthy = check_rollout_is_health(metrics, config)
 
 if not is_healthy:
-    # Consider adjusting config or investigating issues
-    print("Consider:")
-    print("  - Tightening rollout_is_threshold")
-    print("  - Switching to geometric aggregation level")
-    print("  - Checking if rollout and training policies are too different")
+    # 考虑调整配置或调查问题
+    print("考虑：")
+    print("  - 调整 rollout_is_threshold")
+    print("  - 切换到 geometric 聚合级别")
+    print("  - 检查回滚策略和训练策略是否过于不同")
 ```
 
-### Running Examples
+### 运行示例
 
-Start with the basic token-level truncate configuration:
+从基本的 token 级别截断配置开始：
 ```bash
 bash examples/rollout_importance_sampling/run_with_rollout_is.sh
 ```
 
-Monitor metrics for 1-2 epochs before adjusting parameters.
+在调整参数之前，先监控 1-2 个 epoch 的指标。
 
-## Configuration Examples
+## 配置示例
 
-### Example 1: Full IS Correction
+### 示例 1：完整 IS 校正
 ```yaml
 algorithm:
   rollout_is_threshold: 2.0
-  rollout_is: true  # Apply weights to loss
+  rollout_is: true  # 将权重应用于损失
   rollout_is_level: token
   rollout_is_mode: truncate
 ```
 
-### Example 2: Metrics Only (Monitoring Mode)
+### 示例 2：仅指标（监控模式）
 ```yaml
 algorithm:
   rollout_is_threshold: 2.0
-  rollout_is: false  # Compute metrics, don't apply weights
+  rollout_is: false  # 计算指标，不应用权重
   rollout_is_level: token
   rollout_is_mode: truncate
 ```
 
-### Example 3: Geometric Mean with Mask
+### 示例 3：带 Mask 的 Geometric Mean
 ```yaml
 algorithm:
   rollout_is_threshold: 1.0002
@@ -400,7 +400,7 @@ algorithm:
   rollout_is_mode: mask
 ```
 
-### Example 4: Asymmetric Thresholds
+### 示例 4：非对称阈值
 ```yaml
 algorithm:
   rollout_is_threshold: 5.0
@@ -410,93 +410,93 @@ algorithm:
   rollout_is_mode: mask
 ```
 
-## Troubleshooting
+## 故障排除
 
-### Issue: High variance in IS weights
-**Symptoms:** `rollout_is_std` > 1.0, `rollout_is_eff_sample_size` < 0.3
+### 问题：IS 权重方差过高
+**症状**：`rollout_is_std` > 1.0，`rollout_is_eff_sample_size` < 0.3
 
-**Solutions:**
-1. Switch from `sequence` to `geometric` level
-2. Tighten thresholds
-3. Verify rollout and training aren't too different
+**解决方案**：
+1. 从 `sequence` 级别切换到 `geometric` 级别
+2. 调整阈值
+3. 验证回滚策略和训练策略差异不大
 
-### Issue: Too many sequences vetoed
-**Symptoms:** `rollout_is_veto_fraction` > 0.1
+### 问题：否决的 sequences 过多
+**症状**：`rollout_is_veto_fraction` > 0.1
 
-**Solutions:**
-1. Relax veto threshold: `rollout_is_veto_threshold: 1e-3`
-2. Check for numerical issues in log prob computation
-3. Verify policies aren't completely different
+**解决方案**：
+1. 放宽否决阈值：`rollout_is_veto_threshold: 1e-3`
+2. 检查对数概率计算是否存在数值问题
+3. 验证策略并非完全不同
 
-### Issue: Mean IS weight far from 1.0
-**Symptoms:** `rollout_is_mean` < 0.5 or > 2.0
+### 问题：平均 IS 权重远离 1.0
+**症状**：`rollout_is_mean` < 0.5 或 > 2.0
 
-**Solutions:**
-1. Verify `calculate_log_probs=True` is set
-2. Check rollout_log_probs are correctly passed
-3. Check for systematic bias
+**解决方案**：
+1. 验证是否设置了 `calculate_log_probs=True`
+2. 检查 `rollout_log_probs` 是否正确传递
+3. 检查是否存在系统偏差
 
-### Debugging: Visualizing Metrics
+### 调试：可视化指标
 
-**Example: Plot IS weight distribution**
+**示例：绘制 IS 权重分布**
 
 ```python
 import matplotlib.pyplot as plt
 import numpy as np
 
 def plot_is_metrics(metrics_history):
-    """Plot rollout IS metrics over training steps."""
+    """随训练步数绘制策略回滚 IS 指标。"""
     fig, axes = plt.subplots(2, 3, figsize=(15, 10))
 
-    # Plot 1: Mean IS weight over time
+    # 图 1：平均 IS 权重随时间的变化
     axes[0, 0].plot(metrics_history['mismatch/rollout_is_mean'])
-    axes[0, 0].axhline(y=1.0, color='r', linestyle='--', label='Ideal')
-    axes[0, 0].set_title('Mean IS Weight')
-    axes[0, 0].set_xlabel('Step')
+    axes[0, 0].axhline(y=1.0, color='r', linestyle='--', label='理想')
+    axes[0, 0].set_title('平均 IS 权重')
+    axes[0, 0].set_xlabel('步数')
     axes[0, 0].legend()
 
-    # Plot 2: Effective sample size
+    # 图 2：有效样本量
     axes[0, 1].plot(metrics_history['mismatch/rollout_is_eff_sample_size'])
-    axes[0, 1].axhline(y=0.5, color='g', linestyle='--', label='Good')
-    axes[0, 1].axhline(y=0.3, color='r', linestyle='--', label='Warning')
-    axes[0, 1].set_title('Effective Sample Size')
-    axes[0, 1].set_xlabel('Step')
+    axes[0, 1].axhline(y=0.5, color='g', linestyle='--', label='良好')
+    axes[0, 1].axhline(y=0.3, color='r', linestyle='--', label='警告')
+    axes[0, 1].set_title('有效样本量')
+    axes[0, 1].set_xlabel('步数')
     axes[0, 1].legend()
 
-    # Plot 3: Veto fraction
+    # 图 3：否决比例
     axes[0, 2].plot(metrics_history['mismatch/rollout_is_veto_fraction'])
-    axes[0, 2].axhline(y=0.1, color='r', linestyle='--', label='Warning')
-    axes[0, 2].set_title('Veto Fraction')
-    axes[0, 2].set_xlabel('Step')
+    axes[0, 2].axhline(y=0.1, color='r', linestyle='--', label='警告')
+    axes[0, 2].set_title('否决比例')
+    axes[0, 2].set_xlabel('步数')
     axes[0, 2].legend()
 
-    # Plot 4: KL divergence over time
+    # 图 4：KL 散度随时间的变化
     axes[1, 0].plot(metrics_history['mismatch/mismatch_kl'], label='KL')
     axes[1, 0].plot(metrics_history['mismatch/mismatch_k3_kl'], label='K3 KL')
     axes[1, 0].axhline(y=0, color='g', linestyle='--', alpha=0.3)
-    axes[1, 0].set_title('KL Divergence')
-    axes[1, 0].set_xlabel('Step')
+    axes[1, 0].set_title('KL 散度')
+    axes[1, 0].set_xlabel('步数')
     axes[1, 0].legend()
 
-    # Plot 5: PPL ratio over time
+    # 图 5：PPL 比例随时间的变化
     axes[1, 1].plot(metrics_history['mismatch/mismatch_ppl_ratio'])
-    axes[1, 1].axhline(y=1.0, color='r', linestyle='--', label='Ideal')
-    axes[1, 1].set_title('PPL Ratio (Training/Rollout)')
-    axes[1, 1].set_xlabel('Step')
+    axes[1, 1].axhline(y=1.0, color='r', linestyle='--', label='理想')
+    axes[1, 1].set_title('PPL 比例（训练/回滚）')
+    axes[1, 1].set_xlabel('步数')
     axes[1, 1].legend()
 
-    # Hide unused subplot
+    # 隐藏未使用的子图
     axes[1, 2].axis('off')
 
     plt.tight_layout()
     plt.savefig('rollout_is_metrics.png', dpi=150)
-    print("Saved plot to rollout_is_metrics.png")
+    print("已将图保存到 rollout_is_metrics.png")
 ```
 
-**Example: Metric collection during training**
+**示例：训练期间的指标收集**
 
 ```python
-# Collect metrics over time
+# 随时间收集指标
 metrics_history = {
     'mismatch/rollout_is_mean': [],
     'mismatch/rollout_is_eff_sample_size': [],
@@ -506,53 +506,52 @@ metrics_history = {
     'mismatch/mismatch_ppl_ratio': [],
 }
 
-# In training loop
+# 在训练循环中
 for step in range(num_steps):
-    # ... compute IS weights ...
+    # ... 计算 IS 权重 ...
     _, metrics = compute_rollout_importance_weights(...)
 
-    # Store metrics
+    # 存储指标
     for key in metrics_history.keys():
         if key in metrics:
             metrics_history[key].append(metrics[key])
 
-    # Plot every 100 steps
+    # 每 100 步绘制一次图
     if step % 100 == 0:
         plot_is_metrics(metrics_history)
 ```
 
-## Performance Impact
+## 性能影响
 
-- **Memory overhead**: ~1% of model memory
-- **Computational overhead**: 1-3% depending on level
-- **Training stability**: Significantly improved when mismatch exists
+- **内存开销**：约占模型内存的 1%
+- **计算开销**：1-3%，取决于级别
+- **训练稳定性**：在存在不匹配时显著提高
 
+## 测试
 
-## Testing
-
-Run the test suite to verify everything works:
+运行测试套件以验证一切正常：
 
 ```bash
-# Basic unit tests
+# 基本单元测试
 python test_rollout_is.py
 
-# Integration tests (if pytest is available)
+# 集成测试（如果可用 pytest）
 pytest tests/trainer/ppo/test_rollout_is_integration.py -v
 ```
 
-Expected output: All tests pass ✓
+预期输出：所有测试通过 ✓
 
-## Additional Resources
+## 附加资源
 
-- **Implementation**: `verl/trainer/ppo/mismatch_helper.py`
-- **Examples**: `examples/rollout_importance_sampling/`
-- **DAPO Example**: `recipe/dapo/run_dapo_qwen2.5_32b_rollout_is.sh`
+- **实现**：`verl/trainer/ppo/mismatch_helper.py`
+- **示例**：`examples/rollout_importance_sampling/`
+- **DAPO 示例**：`recipe/dapo/run_dapo_qwen2.5_32b_rollout_is.sh`
 
-## Summary
+## 总结
 
-Rollout Importance Sampling provides:
-- ✅ Robust handling of distribution mismatch
-- ✅ Numerical stability
-- ✅ Comprehensive metrics for monitoring
-- ✅ Flexibility for different scenarios
-- ✅ Memory-efficient computation
+策略回滚重要性采样提供了：
+- ✅ 对分布不匹配的鲁棒处理
+- ✅ 数值稳定性
+- ✅ 用于监控的全面指标
+- ✅ 适应不同场景的灵活性
+- ✅ 内存高效的计算

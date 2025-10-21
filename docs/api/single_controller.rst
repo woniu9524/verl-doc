@@ -1,15 +1,12 @@
-Single Controller interface
+单控制器接口
 ============================
 
-Last updated: 05/27/2025 (API docstrings are auto-generated).
+最后更新: 05/27/2025 (API docstrings 自动生成).
 
-The Single Controller provides a unified interface for managing distributed workers
-using Ray or other backends and executing functions across them.
-It simplifies the process of dispatching tasks and collecting results, particularly 
-when dealing with data parallelism or model parallelism. 
+单控制器提供了一个统一的接口，用于使用 Ray 或其他后端管理分布式工作节点（workers）并将函数在它们之上执行。
+它简化了分发任务和收集结果的过程，尤其是在处理数据并行或模型并行时。
 
-
-Core APIs
+核心 API
 ~~~~~~~~~~~~~~~~~
 
 .. autoclass:: verl.single_controller.Worker

@@ -1,20 +1,20 @@
-Data interface
+数据接口
 =========================
 
-Last updated: 05/19/2025 (API docstrings are auto-generated).
+最后更新: 05/19/2025 (API docstrings 自动生成)。
 
-DataProto is the interface for data exchange.
+DataProto 是数据交换的接口。
 
-The :class:`verl.DataProto` class contains two key members:
+`verl.DataProto` 类包含两个关键成员：
 
-- batch: a :class:`tensordict.TensorDict` object for the actual data
-- meta_info: a :class:`Dict` with additional meta information
+- batch: 一个 `tensordict.TensorDict` 对象，用于存放实际数据
+- meta_info: 一个 `Dict`，包含额外的元信息
 
 TensorDict
 ~~~~~~~~~~~~
 
-:attr:`DataProto.batch` is built on top of :class:`tensordict`, a project in the PyTorch ecosystem.
-A TensorDict is a dict-like container for tensors. To instantiate a TensorDict, you must specify key-value pairs as well as the batch size.
+`DataProto.batch` 构建在 `tensordict` 之上，这是一个 PyTorch 生态系统中的项目。
+TensorDict 是一个类似字典的容器，用于存放张量（tensors）。要实例化一个 TensorDict，你必须指定键值对以及批次大小（batch size）。
 
 .. code-block:: python
 
@@ -33,7 +33,7 @@ A TensorDict is a dict-like container for tensors. To instantiate a TensorDict, 
     device=None,
     is_shared=False)
 
-One can also index a tensordict along its batch_size. The contents of the TensorDict can be manipulated collectively as well.
+也可以沿着 batch_size 对 tensordict 进行索引。TensorDict 的内容也可以被集体操作。
 
 .. code-block:: python
 
@@ -49,12 +49,12 @@ One can also index a tensordict along its batch_size. The contents of the Tensor
     >>> tensordict = tensordict.to("cuda:0")
     >>> tensordict = tensordict.reshape(6)
 
-For more about :class:`tensordict.TensorDict` usage, see the official tensordict_ documentation.
+有关 `tensordict.TensorDict` 用法的更多信息，请参阅官方 tensordict_ 文档。
 
 .. _tensordict: https://pytorch.org/tensordict/overview.html
 
 
-Core APIs
+核心 API
 ~~~~~~~~~~~~~~~~~
 
 .. autoclass::  verl.DataProto

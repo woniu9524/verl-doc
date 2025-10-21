@@ -1,35 +1,35 @@
-# GPG: Group Policy Gradient
+# GPG：策略梯度
 
-Last updated: 07/03/2025.
+上次更新时间：2025 年 7 月 3 日。
 
-Group Policy Gradient (GPG) is a minimalist reinforcement learning (RL) method that enhances the reasoning ability of large language models without relying on supervised fine-tuning or complex tricks. GPG revisits traditional policy gradients and directly optimizes the RL objective—no surrogate losses, no KL penalties, no critic, and no reference model. Compared to GRPO, GPG is simpler, more efficient, and achieves better results on many tasks. For more details, please refer to the original paper [GPG: A Simple and Strong Reinforcement Learning Baseline for Model Reasoning
-](https://arxiv.org/abs/2504.02546).
+策略梯度 (GPG) 是一种极简的强化学习 (RL) 方法，它能在不依赖监督微调或复杂技巧的情况下，增强大型语言模型的推理能力。GPG 重新审视了传统的策略梯度，并直接优化 RL 目标——没有代理损失、没有 KL 惩罚、没有判别器，也没有参考模型。与 GRPO 相比，GPG 更简单、更高效，并且在许多任务上取得了更好的结果。更多详情，请参阅原始论文 [GPG: A Simple and Strong Reinforcement Learning Baseline for Model Reasoning
+](https://arxiv.org/abs/2504.02546)。
 
-## Key Components
-- Use a corrected advantage function to improve policy gradient accuracy and training efficiency.
-- By eliminating the critic and reference models, avoiding KL divergence constraints, significantly simplifies the training process compared to Group Relative Policy Optimization (GRPO)
+## 核心组件
+- 使用修正后的优势函数，以提高策略梯度的准确性和训练效率。
+- 通过消除判别器（critic）和参考模型，并避免 KL 散度约束，与组相对策略优化 (GRPO) 相比，显著简化了训练过程。
 
-## Configuration
-To configure GPG within the framework, use the following YAML settings.
-
-```yaml
-algorithm:
-  adv_estimator: gpg 
-actor_rollout_ref:
-  actor:
-    policy_loss:
-      loss_mode: "gpg"
-```
-
-## Advanced Extensions
-GPG is a simple and strong baseline for model reasoning. Although it avoids using KL loss in its original form, you can still use KL loss to further improve the performance.
+## 配置
+要在框架内配置 GPG，请使用以下 YAML 设置。
 
 ```yaml
 algorithm:
   adv_estimator: gpg
 actor_rollout_ref:
   actor:
-    use_kl_loss: True # enable kl regularization
+    policy_loss:
+      loss_mode: "gpg"
+```
+
+## 高级扩展
+GPG 是一个简单而强大的模型推理基线。虽然它在原始形式中避免了使用 KL 损失，但您仍然可以使用 KL 损失来进一步提高性能。
+
+```yaml
+algorithm:
+  adv_estimator: gpg
+actor_rollout_ref:
+  actor:
+    use_kl_loss: True # 启用 KL 正则化
     kl_loss_coef: 0.01
     policy_loss:
       loss_mode: "gpg"

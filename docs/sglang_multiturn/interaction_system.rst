@@ -1,65 +1,65 @@
-Interaction System for Multi-turn RL Training
+交互式系统，用于多轮强化学习训练
 =============================================
 
-Last updated: 06/25/2025.
+最后更新：2025年06月25日。
 
-Overview
+概述
 --------
 
-The verl interaction system enables dynamic, multi-turn conversational feedback during reinforcement learning training. This system allows models to engage in iterative problem-solving scenarios where interaction agents can provide corrective feedback, guidance, or evaluation based on the model's responses.
+verl 交互式系统在强化学习训练过程中支持动态、多轮的会话式反馈。该系统允许模型参与迭代式问题解决场景，在这些场景中，交互式代理可以根据模型的响应提供纠正性反馈、指导或评估。
 
-**New in Multi-Interaction Support**: The system now supports multiple named interactions within a single training session, enabling sophisticated training scenarios where different samples can use different interaction strategies. This allows for curriculum learning, domain-specific feedback, and flexible agent switching at the sample level.
+**多交互支持新功能**：系统现在支持在单次训练会话中包含多个命名交互，这使得复杂的训练场景成为可能，其中不同的样本可以使用不同的交互策略。这为课程学习、领域特定反馈以及在样本级别灵活切换代理提供了支持。
 
-Key features:
+主要特性：
 
-- **Async-based Architecture**: Non-blocking interaction processing for distributed training
-- **Instance Management**: Stateful session handling with unique instance IDs for concurrent interactions
-- **SGLang Integration**: Seamless integration with SGLang rollout system for multi-turn conversations
-- **Configuration-driven**: Dynamic agent loading via YAML configuration files
-- **Multi-Interaction Support**: Registry system enabling multiple named interactions per rollout
-- **Sample-Level Selection**: Each sample can specify which interaction to use via configuration
-- **Reward Integration**: Turn-level scoring mechanism integrated with verl's reward system
+- **基于异步的架构**：非阻塞式交互处理，适用于分布式训练
+- **实例管理**：有状态会话处理，使用唯一的实例 ID 支持并发交互
+- **SGLang 集成**：与 SGLang 部署系统无缝集成，支持多轮会话
+- **配置驱动**：通过 YAML 配置文件动态加载代理
+- **多交互支持**：注册表系统支持每次部署使用多个命名交互
+- **样本级别选择**：每个样本可以通过配置指定要使用的交互
+- **奖励集成**：回合级别的评分机制与 verl 的奖励系统集成
 
-Architecture
+架构
 ------------
 
-The interaction system follows a plugin-based architecture with clear separation of concerns:
+交互式系统遵循基于插件的架构，职责清晰分离：
 
 .. code-block::
 
-    Interaction Registry System
+    交互注册表系统
          ↓
-    BaseInteraction (Abstract Interface)
+    BaseInteraction (抽象接口)
          ↓
-    Multiple Named Interactions (e.g., Gsm8kInteraction, CustomInteraction)
+    多个命名交互 (例如 Gsm8kInteraction, CustomInteraction)
          ↓
-    SGLang Rollout Integration (interaction_map)
+    SGLang 部署集成 (interaction_map)
          ↓
-    Sample-Level Interaction Selection
+    样本级别交互选择
          ↓
-    Async Request Lifecycle Management
+    异步请求生命周期管理
 
-Core Components
+核心组件
 ~~~~~~~~~~~~~~~
 
-**Interaction Registry System**
+**交互注册表系统**
 
-The interaction registry system allows loading and managing multiple named interactions:
+交互注册表系统允许加载和管理多个命名交互：
 
 .. code-block:: python
 
     from verl.interactions.utils.interaction_registry import initialize_interactions_from_config
     
-    # Load multiple interactions from config
+    # 从配置加载多个交互
     interaction_map = initialize_interactions_from_config("config.yaml")
     
-    # Access specific interaction by name
+    # 通过名称访问特定交互
     gsm8k_interaction = interaction_map["gsm8k"]
     custom_interaction = interaction_map["custom_solver"]
 
-**BaseInteraction Interface**
+**BaseInteraction 接口**
 
-All interaction agents must implement the ``BaseInteraction`` abstract class:
+所有交互代理都必须实现 ``BaseInteraction`` 抽象类：
 
 .. code-block:: python
 
@@ -72,32 +72,32 @@ All interaction agents must implement the ``BaseInteraction`` abstract class:
             self.name: str = config.get("name", "interaction_agent")
         
         async def start_interaction(self, instance_id: Optional[str] = None, **kwargs) -> str:
-            """Initialize interaction session, return instance_id"""
+            """初始化交互会话，返回 instance_id"""
             
         async def generate_response(self, instance_id: str, messages: List[Dict[str, Any]], **kwargs) -> Tuple[bool, str, float, Dict[str, Any]]:
-            """Generate response, return (should_terminate, response, score, metadata)"""
+            """生成响应，返回 (should_terminate, response, score, metadata)"""
             
         async def calculate_score(self, instance_id: str, **kwargs) -> float:
-            """Calculate turn-level score for RL training"""
+            """计算 RL 训练的回合级别分数"""
             
         async def finalize_interaction(self, instance_id: str, **kwargs) -> None:
-            """Clean up resources"""
+            """清理资源"""
 
-**Request Lifecycle**
+**请求生命周期**
 
-The interaction system integrates with SGLang's async rollout via state management:
+交互式系统通过状态管理与 SGLang 的异步部署集成：
 
-1. ``PENDING`` → Initialize interaction via ``start_interaction()``
-2. ``GENERATING`` → Model generates response
-3. ``INTERACTING`` → Process response via ``generate_response()``
-4. ``GENERATING`` → Continue if not terminated, otherwise ``COMPLETED``
+1. ``PENDING`` → 通过 ``start_interaction()`` 初始化交互
+2. ``GENERATING`` → 模型生成响应
+3. ``INTERACTING`` → 通过 ``generate_response()`` 处理响应
+4. ``GENERATING`` → 如果未终止则继续，否则 ``COMPLETED``
 
-Configuration
+配置
 -------------
 
-**Basic Setup**
+**基本设置**
 
-Enable interaction in your rollout configuration:
+在您的部署配置中启用交互：
 
 .. code-block:: yaml
 
@@ -109,11 +109,11 @@ Enable interaction in your rollout configuration:
                 max_user_turns: 10
                 max_assistant_turns: 10
 
-**Interaction Configuration File**
+**交互配置**
 
-Create an interaction configuration file (e.g., ``interaction_config.yaml``):
+创建一个交互配置文件（例如 `interaction_config.yaml`）：
 
-**Single Interaction (Legacy Format)**
+**单交互（旧格式）**
 
 .. code-block:: yaml
 
@@ -122,7 +122,7 @@ Create an interaction configuration file (e.g., ``interaction_config.yaml``):
         class_name: "verl.interactions.gsm8k_interaction.Gsm8kInteraction"
         config: {}
 
-**Multiple Interactions (New Format)**
+**多交互（新格式）**
 
 .. code-block:: yaml
 
@@ -140,23 +140,23 @@ Create an interaction configuration file (e.g., ``interaction_config.yaml``):
         config: 
           verification_mode: "strict"
 
-**Automatic Name Generation**
+**自动名称生成**
 
-If no ``name`` field is provided, the system will automatically generate one from the class name:
+如果未提供 ``name`` 字段，系统将从类名自动生成一个：
 
 .. code-block:: yaml
 
     interaction:
       - class_name: "verl.interactions.gsm8k_interaction.Gsm8kInteraction"
         config: {}
-        # Automatically generates name: "gsm8k"
+        # 自动生成名称："gsm8k"
 
-The system will dynamically load all specified interaction classes and make them available by name.
+系统将动态加载所有指定的交互类，并通过名称提供访问。
 
-Implementation Example: GSM8K
+实现示例：GSM8K
 -----------------------------
 
-The GSM8K interaction demonstrates a complete implementation for math problem-solving scenarios:
+GSM8K 交互演示了数学问题解决场景的完整实现：
 
 .. code-block:: python
 
@@ -180,21 +180,21 @@ The GSM8K interaction demonstrates a complete implementation for math problem-so
             return instance_id
 
         async def generate_response(self, instance_id, messages, **kwargs):
-            # Extract last assistant message content
+            # 提取最后一个助手机器人的消息内容
             content = ""
             for item in reversed(messages):
                 if item.get("role") == "assistant":
                     content = item.get("content", "")
                     break
 
-            # Ensure GSM8K format (#### prefix)
+            # 确保 GSM8K 格式（#### 前缀）
             self._instance_dict[instance_id]["response"] = content
 
             reward = await self.calculate_score(instance_id)
             if reward == 1.0:
-                return True, "Your response is correct!", 1.0, {}
+                return True, "您的回答是正确的！", 1.0, {}
             else:
-                return False, "Your response is incorrect! You need to reflect on your answer and try again.", 0.0, {}
+                return False, "您的回答是错误的！您需要反思您的答案并重试。", 0.0, {}
 
         async def calculate_score(self, instance_id, **kwargs):
             return gsm8k.compute_score(
@@ -206,45 +206,45 @@ The GSM8K interaction demonstrates a complete implementation for math problem-so
         async def finalize_interaction(self, instance_id, **kwargs):
             del self._instance_dict[instance_id]
 
-Training Integration
+训练集成
 --------------------
 
-**Training Script Configuration**
+**训练脚本配置**
 
-Include interaction configuration in your training command:
+在训练命令中包含交互配置：
 
 .. code-block:: bash
 
-    python3 -m verl.trainer.main_ppo \\
-        --config-path="$CONFIG_PATH" \\
-        --config-name='gsm8k_multiturn_grpo_w_interaction' \\
-        algorithm.adv_estimator=grpo \\
-        data.train_batch_size=512 \\
-        data.return_raw_chat=True \\
-        actor_rollout_ref.rollout.name=sglang \\
-        actor_rollout_ref.rollout.multi_turn.interaction_config_path="$PROJECT_DIR/examples/sglang_multiturn/config/interaction_config/gsm8k_interaction_config.yaml" \\
+    python3 -m verl.trainer.main_ppo \
+        --config-path="$CONFIG_PATH" \
+        --config-name='gsm8k_multiturn_grpo_w_interaction' \
+        algorithm.adv_estimator=grpo \
+        data.train_batch_size=512 \
+        data.return_raw_chat=True \
+        actor_rollout_ref.rollout.name=sglang \
+        actor_rollout_ref.rollout.multi_turn.interaction_config_path="$PROJECT_DIR/examples/sglang_multiturn/config/interaction_config/gsm8k_interaction_config.yaml" \
         trainer.total_epochs=15
 
-**Data Requirements**
+**数据要求**
 
-Ensure your dataset includes interaction parameters with the ``name`` field for interaction selection:
+确保您的数据集包含带有 ``name`` 字段的交互参数，用于交互选择：
 
 .. code-block:: python
 
-    # Dataset should include interaction_kwargs in non_tensor_batch
+    # 数据集应在 non_tensor_batch 中包含 interaction_kwargs
     interaction_kwargs = [
         {"name": "gsm8k", "query": "What is 2+2?", "ground_truth": "4"},
         {"name": "custom_solver", "query": "Solve: x^2 + 5x + 6 = 0", "ground_truth": "x = -2, -3"},
         {"name": "gsm8k", "query": "What is 3+3?", "ground_truth": "6"},
     ]
 
-**Sample-Level Interaction Selection**
+**样本级别交互选择**
 
-Each sample can specify which interaction to use via the ``name`` field. This enables flexible training scenarios where different samples use different interaction strategies:
+每个样本可以通过 ``name`` 字段指定要使用的交互。这支持灵活的训练场景，其中不同的样本使用不同的交互策略：
 
 .. code-block:: python
 
-    # Example: Math problems use GSM8K interaction, code problems use code verifier
+    # 示例：数学问题使用 GSM8K 交互，代码问题使用代码验证器
     data_samples = [
         {
             "prompt": "What is 15% of 200?",
@@ -264,28 +264,28 @@ Each sample can specify which interaction to use via the ``name`` field. This en
         }
     ]
 
-**Backward Compatibility**
+**向后兼容**
 
-If no ``name`` field is provided in ``interaction_kwargs``, the system defaults to ``"gsm8k"`` for backward compatibility.
+如果在 ``interaction_kwargs`` 未提供 ``name`` 字段，系统将默认为 ``"gsm8k"`` 以实现向后兼容。
 
-Best Practices
+最佳实践
 --------------
 
-**Resource Management**
+**资源管理**
 
-- Always implement proper cleanup in ``finalize_interaction()``
-- Use unique instance IDs to avoid conflicts in concurrent training
-- Handle edge cases like empty messages or malformed content
+- 始终在 ``finalize_interaction()`` 中实现正确的清理
+- 使用唯一的实例 ID，避免并发训练中的冲突
+- 处理空消息或格式错误的内容等边缘情况
 
-**Performance Optimization**
+**性能优化**
 
-- Keep interaction logic lightweight to avoid blocking training
-- Use async/await properly to maintain non-blocking behavior
-- Consider caching expensive computations within interaction instances
+- 保持交互逻辑精简，避免阻塞训练
+- 正确使用 async/await，维持非阻塞行为
+- 考虑缓存交互实例内的昂贵计算
 
-**Testing**
+**测试**
 
-Comprehensive testing is essential for interaction systems:
+全面的测试对于交互式系统至关重要：
 
 .. code-block:: python
 
@@ -296,7 +296,7 @@ Comprehensive testing is essential for interaction systems:
     async def test_interaction_workflow():
         interaction = YourInteraction({})
         
-        # Test complete workflow
+        # 测试完整流程
         instance_id = await interaction.start_interaction(ground_truth="expected_answer")
         
 
@@ -308,16 +308,16 @@ Comprehensive testing is essential for interaction systems:
         
         await interaction.finalize_interaction(instance_id)
 
-Advanced Usage
+高级用法
 --------------
 
-**Multi-Interaction Training Strategies**
+**多交互训练策略**
 
-You can design sophisticated training scenarios using multiple interactions:
+您可以使用多个交互来设计复杂的训练场景：
 
 .. code-block:: python
 
-    # Example: Progressive difficulty with different interaction agents
+    # 示例：使用不同交互代理，难度递增
     class MathTrainingPipeline:
         def create_interaction_config(self):
             return {
@@ -348,9 +348,9 @@ You can design sophisticated training scenarios using multiple interactions:
             else:
                 return [{"name": "competition_math", ...} for _ in samples]
 
-**Custom Scoring Functions**
+**自定义评分函数**
 
-You can integrate custom reward functions:
+您可以集成自定义奖励函数：
 
 .. code-block:: python
 
@@ -358,15 +358,15 @@ You can integrate custom reward functions:
         response = self._instance_dict[instance_id]["response"]
         ground_truth = self._instance_dict[instance_id]["ground_truth"]
         
-        # Custom evaluation logic
+        # 自定义评估逻辑
         if custom_evaluation_function(response, ground_truth):
             return 1.0
         else:
             return 0.0
 
-**Multi-step Interactions**
+**多步交互**
 
-For complex scenarios requiring multiple feedback rounds:
+适用于需要多轮反馈的复杂场景：
 
 .. code-block:: python
 
@@ -374,7 +374,7 @@ For complex scenarios requiring multiple feedback rounds:
         instance = self._instance_dict[instance_id]
         instance["attempts"] += 1
         
-        # Evaluate current response
+        # 评估当前响应
         reward = await self.calculate_score(instance_id)
         
         if reward > 0.8:
@@ -384,34 +384,34 @@ For complex scenarios requiring multiple feedback rounds:
         else:
             return True, "Maximum attempts reached.", reward, {}
 
-Troubleshooting
+故障排除
 ---------------
 
-**Common Issues**
+**常见问题**
 
-1. **Instance ID Conflicts**: Ensure unique instance IDs across concurrent sessions
-2. **Memory Leaks**: Always call ``finalize_interaction()`` to clean up resources
-3. **Blocking Operations**: Keep interaction logic async and non-blocking
-4. **Configuration Errors**: Verify interaction config path and class name are correct
-5. **Interaction Name Conflicts**: Ensure all interactions have unique names in the configuration
-6. **Missing Interaction**: Verify the ``name`` field in ``interaction_kwargs`` matches available interactions
-7. **Backward Compatibility**: When migrating from single to multi-interaction, add ``name`` fields to existing data
+1. **实例 ID 冲突**：确保并发会话中的实例 ID 唯一
+2. **内存泄漏**：始终调用 ``finalize_interaction()`` 来清理资源
+3. **阻塞操作**：保持交互逻辑异步且非阻塞
+4. **配置错误**：验证交互配置路径和类名是否正确
+5. **交互名称冲突**：确保所有交互在配置中具有唯一的名称
+6. **缺少交互**：验证 ``interaction_kwargs`` 中的 ``name`` 字段是否与可用交互匹配
+7. **向后兼容**：从单交互迁移到多交互时，请为现有数据添加 ``name`` 字段
 
-**Debugging**
+**调试**
 
-Enable debug logging to trace interaction flow:
+启用调试日志以跟踪交互流程：
 
 .. code-block:: bash
 
     export VERL_LOGGING_LEVEL=DEBUG
 
-**Performance Monitoring**
+**性能监控**
 
-Monitor interaction performance impact on training throughput and adjust accordingly.
+监控交互对训练吞吐量的影响，并进行相应调整。
 
-Related Documentation
+相关文档
 --------------------
 
-- :doc:`multiturn`: Basic multi-turn rollout configuration
-- :doc:`sandbox_fusion`: Tool integration with SGLang
-- :doc:`search_tool_example`: Search tool implementation example
+- :doc:`multiturn`: 基本的多轮部署配置
+- :doc:`sandbox_fusion`: 与 SGLang 的工具集成
+- :doc:`search_tool_example`: 搜索工具实现示例

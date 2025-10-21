@@ -1,44 +1,44 @@
-===============================
-Sandbox Fusion Tool Integration
-===============================
+=========================
+沙盒融合工具集成
+=========================
 
-Last updated: 06/10/2025.
+最后更新时间：2025/06/10。
 
-Motivations
-===========
-
-- As users of verl, we want to allow the model to call certain tools during Actor rollout, incorporating the results into the training process.
-- A colleague from ByteDance proposed a paper aimed at enhancing model capability through code execution tools.
-- We aim to support tool-calling capabilities of inference engines using `sandbox-fusion` as the code execution system, providing the community with a reimplementation of `retools`.
-
-Reward Compute with Sandbox Fusion + FaaS Integration
-=====================================================
-
-- In current datasets and tasks, similar work already exists (e.g., Prime), which uses local processes as runners to execute model-generated code for reward computation.
-- On this basis, #1429 has advanced the design by integrating FaaS as the runner for reward computation.
-
-Goals
+动机
 =====
 
-- Adapt to the `sglang` tool-calling protocol and define tools for sandbox fusion.
-- Integrate with the `async-rollout` process, ensuring sandbox fusion tools follow asyncIO conventions.
-- Design and implement a basic rate limiter to prevent issues such as 429 errors.
+- 作为 verl 的用户，我们希望允许模型在 Actor 部署（Actor rollout）过程中调用某些工具，并将结果纳入训练过程。
+- 字节跳动的一位同事提出了一个旨在通过代码执行工具增强模型能力的研究论文。
+- 我们旨在支持推理引擎的工具调用能力，使用 `sandbox-fusion` 作为代码执行系统，为社区提供 `retools` 的重新实现。
 
-Non-Goals
-=========
+通过沙盒融合 + FaaS 集成进行奖励计算
+===========================================
 
-- Training effectiveness is out of scope.
-- Observability metrics are not considered.
-- Distributed failover and component fault tolerance are not addressed.
+- 在当前的数据集和任务中，已存在类似的工作（例如 Prime），它使用本地进程作为运行器来执行模型生成的代码以进行奖励计算。
+- 在此基础上，#1429 通过集成 FaaS 作为奖励计算的运行器，推进了设计。
 
-Design Details
-==============
+目标
+=====
 
-Tool Schema Definition
-----------------------
+- 适配 `sglang` 工具调用协议，并为沙盒融合定义工具。
+- 与 `async-rollout` 进程集成，确保沙盒融合工具遵循 asyncIO 约定。
+- 设计并实现一个基本的速率限制器，以防止 429 错误等问题。
 
-- Currently, only code execution is considered, requiring a `code` field in the JSON from the model.
-- Only Python code is supported for now, so no `language` parameter is defined.
+非目标
+======
+
+- 训练有效性不在范围内。
+- 不考虑可观察性指标。
+- 不处理分布式故障转移和组件容错。
+
+设计细节
+==========
+
+工具模式定义
+------------
+
+- 目前只考虑代码执行，要求模型提供的 JSON 中包含 `code` 字段。
+- 目前只支持 Python 代码，因此没有定义 `language` 参数。
 
 .. code-block:: python
 
@@ -62,41 +62,41 @@ Tool Schema Definition
        )
    )
 
-Configuration Parameters
---------------------------
+配置参数
+----------
 
 +----------------------------+--------------------------------------------------------------+
-| Parameter Name             | Description                                                  |
+| 参数名称                   | 描述                                                         |
 +============================+==============================================================+
-| `num_workers`              | Number of worker threads/processes per DP to request runner. |
-+----------------------------+--------------------------------------------------------------+
-| `rate_limit`               | Global limit of concurrent code executions. Default: 10      |
-+----------------------------+--------------------------------------------------------------+
-| `default_timeout`          | Timeout (in seconds) for each code execution. Default: 30    |
-+----------------------------+--------------------------------------------------------------+
-| `default_language`         | Default programming language. Default: "python"              |
-+----------------------------+--------------------------------------------------------------+
-| `enable_global_rate_limit` | Whether to enable global rate limiting. Default: True        |
-+----------------------------+--------------------------------------------------------------+
-| `sandbox_fusion_url`       | URL for the veFaas sandbox execution service                 |
-+----------------------------+--------------------------------------------------------------+
+| `num_workers`              | 请求每个 DP 运行器的工作线程/进程数量。                      |
++============================+==============================================================+
+| `rate_limit`               | 并发代码执行的全局限制。默认值：10                           |
++============================+==============================================================+
+| `default_timeout`          | 每个代码执行的超时时间（秒）。默认值：30                   |
++============================+==============================================================+
+| `default_language`         | 默认编程语言。默认值：“python”                               |
++============================+==============================================================+
+| `enable_global_rate_limit` | 是否启用全局速率限制。默认值：True                         |
++============================+==============================================================+
+| `sandbox_fusion_url`       | veFaas 沙盒执行服务的 URL                                    |
++============================+==============================================================+
 
-Rate Limiting Design
------------------------
+速率限制设计
+------------
 
-Objective:
+目标：
 
-- Limit the number of inflight requests using a token bucket model.
+- 使用令牌桶模型限制并发请求的数量。
 
-- Ensure ordered submission to code runners to avoid starvation due to backoff.
+- 确保按顺序提交给代码运行器，以避免由于回退（backoff）而导致的饿死。
 
-Design Highlights:
+设计亮点：
 
-- Use Ray Global Actor as a singleton distributed counter at cluster level.
-  
-- Semaphore used for counting, with `acquire` and `release` in separate thread pools to preserve order.
-  
-- Use Ray’s cloud-pickle to serialize functions for decoupled `ExecutionWorker`.
+- 使用 Ray Global Actor 作为集群级别的单例分布式计数器。
+
+- 使用信号量（Semaphore）进行计数，将 `acquire` 和 `release` 置于不同的线程池中以保持顺序。
+
+- 使用 Ray 的 cloud-pickle 序列化函数，以便解耦 `ExecutionWorker`。
 
 .. code-block:: python
 
@@ -145,14 +145,12 @@ Design Highlights:
        else:
            raise NotImplementedError("Process mode is not implemented yet")
 
-Tool Implementation
--------------------
+工具实现
+--------
 
-- Use `instance_id` to identify requests across multiple dialogue rounds.
-  
-- Use `execution_pool` to implement async invocation.
-  
-- Cleanup state after rollout completion.
+- 使用 `instance_id` 来识别跨多个对话轮次的请求。
+- 使用 `execution_pool` 来实现异步调用。
+- 在部署完成（rollout）后清理状态。
 
 .. code-block:: python
 
@@ -192,27 +190,27 @@ Tool Implementation
        async def release(self, instance_id: str, ...):
            ...
 
-Test Plan
-=========
+测试计划
+========
 
-Unit Tests
+单元测试
 ----------
 
-- **test_tools_registration**: Test tool registration and initialization.
-- **test_rollout_req_creation**: Validate that `AsyncRolloutReq` is built correctly.
-- **test_over_size_case**: Ensure rollout terminates early when exceeding `max_seq_len`.
-- **test_tool_call_basic_case**: Mock `sglang` output, validate tool call and result.
-- **test_tool_call_batch_case**: Test batch processing of tool calls.
-- **test_basic_multi_process_init**: Validate Ray global actor behaves as singleton.
-- **TestSingleNodeRateLimiterCase**: Verify rate limiter works in single-node mode.
-- **test_rotten_execution**: Ensure rate limiter recovers from function errors.
-- **TestMultiNodeRateLimiterCase**: Verify behavior in multi-node environments.
+- **test_tools_registration**: 测试工具注册和初始化。
+- **test_rollout_req_creation**: 验证 `AsyncRolloutReq` 是否正确构建。
+- **test_over_size_case**: 确保在超出 `max_seq_len` 时部署提前终止。
+- **test_tool_call_basic_case**: 模拟 `sglang` 输出，验证工具调用和结果。
+- **test_tool_call_batch_case**: 测试工具调用的批量处理。
+- **test_basic_multi_process_init**: 验证 Ray 全局 Actor 是否表现为单例。
+- **TestSingleNodeRateLimiterCase**: 验证速率限制器在单节点模式下是否正常工作。
+- **test_rotten_execution**: 确保速率限制器能从函数错误中恢复。
+- **TestMultiNodeRateLimiterCase**: 验证在多节点环境下的行为。
 
-e2e Tests
-----------
-we provide e2e test scripts in `tests/special_e2e` folder, named `tests/special_e2e/run_gsm8k_fsdp_sgl_multiturn_sf_tool.sh`
+端到端 (e2e) 测试
+--------------------
+我们在 `tests/special_e2e` 文件夹中提供了 e2e 测试脚本，名为 `tests/special_e2e/run_gsm8k_fsdp_sgl_multiturn_sf_tool.sh`
 
-by setting 'trainer.rollout_data_dir' you can dump the rollout data to local disk. here is an sample taken from the rollout data:
+通过设置 `trainer.rollout_data_dir`，您可以将部署数据（rollout data）转储到本地磁盘。以下是一个从部署数据中提取的示例：
 
 .. code-block:: python
 
@@ -235,44 +233,44 @@ by setting 'trainer.rollout_data_dir' you can dump the rollout data to local dis
      "step": 1
    }
 
-here is the readable format version:
+这是可读格式的版本：
 
 .. code-block:: python
 
    [system]
    
-   You are a math expert. You are given a question and you need to solve it step by step. Reasoning step by step before any tool call. You should use the `calc_gsm8k_reward` tool after step by step solving the question, before generate final answer at least once and refine your answer if necessary. Put your final answer in the format of `#### <answer>`.
+   你是一位数学专家。你将收到一个问题，需要逐步解决。在进行任何工具调用之前，请逐步进行推理。在生成最终答案之前，应至少使用一次 `calc_gsm8k_reward` 工具来逐步解决问题，并根据需要进行调整。请将你的最终答案格式化为 `#### <答案>`。
    
-   # Tools
+   # 工具
    
-   You may call one or more functions to assist with the user query.
+   你可以调用一个或多个函数来协助用户查询。
    
-   You are provided with function signatures within <tools></tools> XML tags:
+   你将在 <tools></tools> XML 标签内提供函数签名：
    <tools>
    {"type": "function", "function": {"name": "code_interpreter", "description": "A tool for executing code.", "parameters": {"type": "object", "properties": {"code": {"type": "string", "description": "The code to execute.", "enum": null}}, "required": ["code"]}, "strict": false}}
    </tools>
    
-   For each function call, return a json object with function name and arguments within <tool_call></tool_call> XML tags:
+   对于每个函数调用，请在 <tool_call></tool_call> XML 标签内返回一个包含函数名称和参数的 JSON 对象：
    <tool_call>
    {"name": <function-name>, "arguments": <args-json-object>}
    </tool_call>
    
    [user]
    
-   John gets a bonus that's the same percentage every year.  Last year he made $100,000 and got a $10,000 bonus.  This year he makes $200,000.  How much will John make this year when adding both his total pay and bonus together? Let's think step by step and output the final answer after `####`.
+   约翰每年获得的奖金占其工资的百分比是相同的。去年他赚了 100,000 美元，获得了 10,000 美元的奖金。今年他赚了 200,000 美元。将他今年的总工资和奖金加在一起，他今年能赚多少钱？让我们一步一步思考，并在 `####` 之后输出最终答案。
    
    [assistant]
    
    <think>
-   Okay, let's see. John gets a bonus that's the same percentage every year. Last year, he made $100,000 and got a $10,000 bonus. This year, he makes $200,000. The question is asking how much he'll make this year when adding both his total pay and bonus together.
+   好的，我们来看看。约翰每年获得的奖金占其工资的百分比是相同的。去年，他赚了 100,000 美元，并获得了 10,000 美元的奖金。今年，他赚了 200,000 美元。问题是询问在将他今年的总工资和奖金加在一起，他今年能赚多少钱。
    
-   First, I need to figure out the percentage bonus he gets. Since the bonus is the same percentage each year, if I can find that percentage based on last year's details, I can apply it to this year's earnings to find this year's bonus. Then, I'll add that bonus to his total pay this year.
+   首先，我需要计算出他获得的奖金百分比。由于每年的奖金百分比是相同的，如果我能根据去年的细节找到这个百分比，我就可以将其应用于今年的收入来计算今年的奖金。然后，我将把这笔奖金加到他今年的总工资中。
    
-   Last year, he earned $100,000 and got a $10,000 bonus. To find the percentage, I can divide the bonus by his total earnings. So, 10,000 divided by 100,000. Let me calculate that.
+   去年，他赚了 100,000 美元，获得了 10,000 美元的奖金。要计算百分比，我可以将奖金除以他的总收入。所以，10,000 除以 100,000。我来计算一下。
    
-   10,000 / 100,000 equals 0.1, which is 10% as a percentage. So, his bonus is 10% of his pay each year.
+   10,000 / 100,000 等于 0.1，也就是 10%。所以，他每年的奖金是其工资的 10%。
    
-   This year, he makes $200,000. So, the bonus this year would be 10% of 200,000. Let me compute that using the code interpreter to ensure accuracy.
+   今年，他赚了 200,000 美元。所以，今年的奖金将是 200,000 美元的 10%。我需要通过代码解释器来计算，以确保准确性。
    <tool_call>
    {"name": "code_interpreter", "arguments": {"code": "total_pay_this_year = 200000\nbonus_percentage = 10 / 100\nbonus_this_year = total_pay_this_year * bonus_percentage\ntotal_income_this_year = total_pay_this_year + bonus_this_year\nprint(total_income_this_year)", "executes": "True"}}
    </tool_call>
@@ -284,15 +282,15 @@ here is the readable format version:
    [assistant]
    
    <think>
-   So the code shows that John's total income this year would be $220,000. This is consistent with the 10% bonus on last year's pay of $100,000, which was $10,000. Therefore, this year's bonus of $20,000 added to his total pay of $200,000 results in a total income of $220,000.
+   所以代码显示，约翰今年的总收入为 220,000 美元。这与他去年 100,000 美元工资的 10% 奖金（即 10,000 美元）是一致的。因此，今年的 20,000 美元奖金加上他今年的 200,000 美元总工资，总收入为 220,000 美元。
    
-   I need to verify that there are no other factors at play. The problem states it's a constant percentage bonus each year, so there's no mention of changing percentages or other variables. Therefore, applying a straightforward percentage of 10% on this year's partial salary amount would result in $20,000. Adding that to his total pay gives $220,000. The calculation is correct and aligns with the question's parameters.
+   我需要确认是否还有其他因素。问题中提到每年的奖金百分比是恒定的，没有提到百分比变化或其他变量。因此，将今年的工资额按 10% 的固定百分比计算，将得到 20,000 美元。将其加到他的总工资中为 220,000 美元。计算是正确的，并且符合问题的参数。
    </think>
    
    #### 220000.0
 
 
-You can also use the `RolloutViewer` TUI tool to view the dumped rollout data:
+你也可以使用 `RolloutViewer` TUI 工具来查看转储的部署数据：
 
 
 .. code-block:: bash
@@ -301,4 +299,4 @@ You can also use the `RolloutViewer` TUI tool to view the dumped rollout data:
 
 
 .. image:: https://github.com/user-attachments/assets/e34e5157-2880-4a21-afb2-73885d0dfb11
-   :alt: RolloutViewer screenshot
+   :alt: RolloutViewer 截图

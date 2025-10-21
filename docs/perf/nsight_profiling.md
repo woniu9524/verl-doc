@@ -1,58 +1,58 @@
-# NVIDIA Nsight Systems profiling in verl
+# 在 verl 中使用 NVIDIA Nsight Systems 进行性能分析
 
-Last updated: 06/20/2025.
+上次更新时间：2025/06/20。
 
-This guide explains how to use NVIDIA Nsight Systems for profiling verl training runs.
+本指南将介绍如何使用 NVIDIA Nsight Systems 来分析 verl 训练运行。
 
-## Configuration
+## 配置
 
-Profiling in verl can be configured through several parameters in the trainer configuration file (ppo_trainer.yaml or other files like dapo_trainer.yaml):
+verl 中的性能分析可以通过 trainer 配置文件（`ppo_trainer.yaml` 或其他类似 `dapo_trainer.yaml` 的文件）中的多个参数进行配置：
 
-### Prerequisites
+### 先决条件
 
-Nsight Systems version is important, please reference `docker/Dockerfile.vllm.sglang.megatron` for the version we used.
+Nsight Systems 的版本很重要，请参考 `docker/Dockerfile.vllm.sglang.megatron` 文件中我们使用的版本。
 
-### Global profiling control
+### 全局性能分析控制
 
-verl has one single controller process and multiple worker processes. Both controller and worker processes can be profiled. Since the controller process can be executed in any nodes in the cluster, there is a message printed in the logging to indicate the controller process node hostname and process id.
+verl 有一个单独的控制器进程和多个工作进程。控制器进程和工作进程都可以进行性能分析。由于控制器进程可以在集群中的任何节点上执行，日志中会打印一条消息，指示控制器进程的节点主机名和进程 ID。
 
-In `global_profiler`, three new config entries control the profiler behaviors:
+在 `global_profiler` 中，三个新的配置条目控制着分析器的行为：
 
-* **`global_profiler.steps`**. List of step numbers at which profiling should be performed. For example: [1, 2, 5] will profile steps 1, 2, and 5. And ``null`` means no profiling.
+*   **`global_profiler.steps`**：表示应该在哪几个训练步进行性能分析的步数列表。例如：`[1, 2, 5]` 将分析第 1、2 和 5 步。设置为 ``null`` 表示不进行性能分析。
 
-* **`global_profiler.profile_continuous_steps`**. If true, and the following `global_profiler.discrete==False`, then the continuous steps in `global_profiler.steps` will be combined into one database. For example the above step 1 and 2 are in one database, and 5 in another. If false, every step occupies at least one database. The reason for this config is to observe the program behaviors between steps.
+*   **`global_profiler.profile_continuous_steps`**：如果设置为 `True`，并且 `global_profiler.discrete` 为 `False`，那么 `global_profiler.steps` 中的连续步数将被合并到同一个数据库中。例如，上面提到的第 1 步和第 2 步会合并在一个数据库里，而第 5 步则在另一个数据库里。如果设置为 `False`，则每一步至少占用一个数据库。此配置的目的是观察训练步之间的程序行为。
 
-Nsys options in controller nodes and worker nodes are configured in `global_profiler.global_tool_config.nsys`:
+控制器节点和工作节点中的 Nsys 选项在 `global_profiler.global_tool_config.nsys` 中配置：
 
-* **`global_profiler.global_tool_config.nsys.controller_nsight_options`**. This config group is for the single controller. All fields in this config group will be just sent to Nsight Systems when Ray starts the controller process. `ppo_trainer.yaml` provides a workable example. Users can reference [Nsight Systems manual](https://docs.nvidia.com/nsight-systems/UserGuide/index.html) and [Ray user guide](https://docs.ray.io/en/latest/ray-observability/user-guides/profiling.html) for more details.
-* **`global_profiler.global_tool_config.nsys.worker_nsight_options`**. This config group is for the worker processes. Similarly all fields in this config group will be just sent to Nsight Systems when Ray starts the controller process. Capture range is used to control the profiler when to start and stop. So `capture-range: "cudaProfilerApi"` is fixed and does not change it. Users can change `capture-range-end` with some accurate calculation or just leave it `null`.
+*   **`global_profiler.global_tool_config.nsys.controller_nsight_options`**：这个配置组是为单个控制器准备的。当 Ray 启动控制器进程时，此配置组中的所有字段都将直接发送给 Nsight Systems。`ppo_trainer.yaml` 提供了一个可用的示例。用户可以参考 [Nsight Systems 手册](https://docs.nvidia.com/nsight-systems/UserGuide/index.html) 和 [Ray 用户指南](https://docs.ray.io/en/latest/ray-observability/user-guides/profiling.html) 获取更多详细信息。
+*   **`global_profiler.global_tool_config.nsys.worker_nsight_options`**：这个配置组是为工作进程准备的。同样，当 Ray 启动控制器进程时，此配置组中的所有字段都将直接发送给 Nsight Systems。`capture-range` 用于在何时开始和停止分析。所以 `capture-range: "cudaProfilerApi"` 是固定的，不会改变。用户可以对 `capture-range-end` 进行精确计算，或者将其留空 (`null`)。
 
-### Worker process profiling
+### 工作进程性能分析
 
-Verl manages mulitiple RL roles, _Actor_, _Ref_, _Rollout_, _Critic_, _Reward_, which are implemented in different Worker classes. And these workers can be combined into one Ray Actor, running in a process group. Each RL role has its own profiling config group, `profiler`, which consists of three fields:
+verl 管理多个 RL 角色（Roles），如 _Actor_、_Ref_、_Rollout_、_Critic_、_Reward_，这些角色在不同的 Worker 类中实现。这些 Worker 可以被组合到同一个 Ray Actor 中，运行在一个进程组里。每个 RL 角色都有自己的性能分析配置组 `profiler`，该组包含三个字段：
 
-* **`all_ranks` and `ranks`**. When `all_ranks` is set `True` then all ranks will be profiled; when set `False`, `ranks` will be profiled. By default, verl profiles the whole training process in a series ` worker_process_<PID>.<RID>.nsys-rep` files for each process rank. PID is the process ID; RID is the capture range ID.
-* **`discrete`**. When set `False`, all the roles actions in one training step will be dumped in one database. When set `True`, the actions annotated by `DistProfiler.annotate` will be dumped into a discrete database. In this case, each role's action occupies one `<RID>`.
-* **Verl collocate mode**. Verl can combine two Worker sub classes to one Worker Actor. In this case, the user should take care that the combined Workers have consistent `discrete`. The Nsight Systems profiler uses a `torch.cuda.profiler.start()` and `stop()` pair to dump a `<step>` database anyway.
+*   **`all_ranks` 和 `ranks`**：当 `all_ranks` 设置为 `True` 时，所有 rank 都会被分析；当设置为 `False` 时，则只分析 `ranks` 中指定的 rank。默认情况下，verl 会分析整个训练过程，为每个进程 rank 生成一系列 `worker_process_<PID>.<RID>.nsys-rep` 文件。PID 是进程 ID；RID 是捕获范围 ID。
+*   **`discrete`**：当设置为 `False` 时，一个训练步中的所有角色动作将转储到同一个数据库中。当设置为 `True` 时，由 `DistProfiler.annotate` 标注的动作将被转储到离散的数据库中。在这种情况下，每个角色的动作占用一个 `<RID>`。
+*   **Verl 协作模式**：Verl 可以将两个 Worker 子类合并到一个 Worker Actor 中。在这种情况下，用户应注意合并后的 Workers 具有一致的 `discrete` 配置。Nsight Systems 分析器无论如何都会使用一对 `torch.cuda.profiler.start()` 和 `stop()` 来转储一个 `<step>` 数据库。
 
-### where to find the profiling data
+### 在哪里查找性能分析数据
 
-By default the `*.nsys-rep` files are saved in the directory `/tmp/ray/session_latest/logs/nsight/` at each node. According to the Ray manual, this default directory is not changeable. [&#34;however, Ray preserves the `--output` option of the default config&#34;](https://docs.ray.io/en/latest/ray-observability/user-guides/profiling.html).
+默认情况下，`*.nsys-rep` 文件保存在每个节点上的 `/tmp/ray/session_latest/logs/nsight/` 目录下。根据 Ray 手册，这个默认目录是不可更改的。[“但是，Ray 保留了默认配置的 `--output` 选项”](https://docs.ray.io/en/latest/ray-observability/user-guides/profiling.html)。
 
-Some users may think it is not convenient, but it is understandable that Ray may start hundreds of processes and it would be a big network file system pressure if we save the files in one central place.
+有些用户可能觉得不方便，但可以理解的是，Ray 可能会启动数百个进程，如果将文件保存在一个中心位置，会对网络文件系统造成巨大压力。
 
-## Usage Example
+## 用法示例
 
-To enable profiling for specific components and steps, modify your ppo_trainer.yaml like this:
+要为特定组件和训练步启用性能分析，请修改您的 `ppo_trainer.yaml` 如下：
 
-### Disable profiler
+### 禁用分析器
 
 ```yaml
     profiler:
-        steps: null # disable profile
+        steps: null # 禁用分析
 ```
 
-### Enable profiler and one database for one training step
+### 启用分析器，并在一个训练步中使用一个数据库
 
 ```yaml
     global_profiler:
@@ -63,7 +63,7 @@ To enable profiling for specific components and steps, modify your ppo_trainer.y
             profiler:
                 enable: True
                 all_ranks: True
-        # rollout & ref follow actor settings
+        # rollout & ref 沿用 actor 的设置
     critic:
             profiler:
                 enable: True
@@ -74,7 +74,7 @@ To enable profiling for specific components and steps, modify your ppo_trainer.y
                 all_ranks: True
 ```
 
-### Enable profiler and multiple databases for one training step
+### 启用分析器，并在一个训练步中使用多个数据库
 
 ```yaml
     profiler:
@@ -82,13 +82,13 @@ To enable profiling for specific components and steps, modify your ppo_trainer.y
         discrete: True
 ```
 
-## Profiling Output
+## 性能分析输出
 
-When profiling is enabled, verl will generate Nsight Systems profiles for the specified components and steps. The profiles will include:
+启用性能分析后，verl 将为指定的组件和训练步生成 Nsight Systems 分析报告。这些报告将包含：
 
-- CUDA kernel execution
-- Memory operations
-- CPU-GPU synchronization
-- NVTX markers for key operations
+- CUDA 内核执行
+- 内存操作
+- CPU-GPU 同步
+- 关键操作的 NVTX 标记
 
-Nsight Systems supports multi-report view, to open multiple databases together. In this mode, different processes and steps can be aligned in one time line for better analysis.
+Nsight Systems 支持多报告视图，可以同时打开多个数据库。在这种模式下，不同进程和训练步可以在同一时间线上对齐，以便更好地进行分析。

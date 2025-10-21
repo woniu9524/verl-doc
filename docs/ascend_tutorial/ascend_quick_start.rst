@@ -1,9 +1,9 @@
 verl x Ascend
 ===================================
 
-Last updated: 08/15/2025.
+最后更新：08/15/2025.
 
-我们在 verl 上增加对华为昇腾设备的支持。
+我们在 verl 中增加了对华为昇腾（Ascend）设备的支持。
 
 硬件支持
 -----------------------------------
@@ -78,15 +78,15 @@ vllm & vllm-ascend
 | software     | description   |
 +--------------+---------------+
 | transformers | v4.52.4       |
-+--------------+---------------+
++--------------+--------------+
 | flash_attn   | not supported |
 +--------------+---------------+
 | liger-kernel | not supported |
 +--------------+---------------+
 
-1. 支持通过 transformers 使能 --flash_attention_2， transformers 需等于 4.52.4版本。
-2. 不支持通过 flash_attn 使能 flash attention 加速。
-3. 不支持 liger-kernel 使能。
+1. 支持通过 `transformers` 使能 --flash_attention_2，`transformers` 需等于 4.52.4 版本。
+2. 不支持通过 `flash_attn` 使能 flash attention 加速。
+3. 不支持 `liger-kernel` 使能。
 4. 针对 x86 服务器，需要安装 cpu 版本的 torchvision。
 
 .. code-block:: bash
@@ -96,15 +96,15 @@ vllm & vllm-ascend
 
 快速开始
 -----------------------------------
-正式使用前，建议您通过对Qwen2.5-0.5B GRPO的训练尝试以检验环境准备和安装的正确性。
+正式使用前，建议您通过对 Qwen2.5-0.5B GRPO 的训练尝试，来检验环境准备和安装的正确性。
 
-1.下载数据集并将数据集预处理为parquet格式，以便包含计算RL奖励所需的必要字段
+1. 下载数据集并将数据集预处理为 parquet 格式，以便包含计算 RL 奖励所需的必要字段。
 
 .. code-block:: bash
 
     python3 examples/data_preprocess/gsm8k.py --local_save_dir ~/data/gsm8k
 
-2.执行训练
+2. 执行训练
 
 .. code-block:: bash
 
@@ -153,13 +153,13 @@ vllm & vllm-ascend
         trainer.total_epochs=1 \
         trainer.device=npu $@
 
-(可选) 设置MindSpeed训练后端指导
+(可选) 设置 MindSpeed 训练后端指导
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 1. 参考 `MindSpeed README <https://gitee.com/ascend/MindSpeed>`_ 说明安装 MindSpeed 加速库。
 
-2. 使能 verl worker 模型 ``strategy`` 配置为 ``megatron`` ，例如 ``actor_rollout_ref.actor.strategy=megatron``。
+2. 将 verl worker 的模型 `strategy` 配置设为 `megatron`，例如 `actor_rollout_ref.actor.strategy=megatron`。
 
-3. MindSpeed 自定义入参可通过 ``override_transformer_config`` 参数传入，例如对 actor 模型开启 FA 特性可使用 ``+actor_rollout_ref.actor.megatron.override_transformer_config.use_flash_attn=True``。
+3. MindSpeed 自定义入参可通过 `override_transformer_config` 参数传入。例如，对 actor 模型开启 FA 特性可使用 `+actor_rollout_ref.actor.megatron.override_transformer_config.use_flash_attn=True`。
 
 4. 更多特性信息可参考 `MindSpeed+verl 文档 <https://gitee.com/ascend/MindSpeed/blob/master/docs/user-guide/verl.md>`_ 。
 
@@ -210,15 +210,11 @@ vllm & vllm-ascend
 | ReTool-SFT| Qwen2.5-7B-instruct     |        FSDP       |   Atlas 900 A2 PODc  |
 +-----------+-------------------------+-------------------+----------------------+
 
-
-
 计划
 -----------------------------------
 
 查看 `roadmap <https://github.com/volcengine/verl/discussions/2171>`_ 获取更多特性的支持进度。
 
-
-
 声明
 -----------------------------------
-verl中提供的ascend支持代码皆为参考样例，如在生产环境中使用请通过官方正式途径沟通，谢谢。
+verl 中提供的 ascend 支持代码仅作参考，如在生产环境中使用，请通过官方正式途径沟通，谢谢。

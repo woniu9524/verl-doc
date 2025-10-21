@@ -1,25 +1,18 @@
 PPO Ray Trainer
 ===============
 
-Last updated: 02/12/2025.
+最后更新时间：2025 年 2 月 12 日。
 
-We implement the RayPPOTrainer, which is a trainer runs on the driver
-process on a single CPU/GPU node (default is CPU).
+我们实现了 RayPPOTrainer，这是一个在单个 CPU/GPU 节点（默认是 CPU）的驱动进程上运行的 trainer。
 
-The PPORayTrainer include 3 core functions for data preparation,
-WorkerGroup initialization and PPO training loop.
+PPORayTrainer 包含 3 个核心函数，用于数据准备、WorkerGroup 初始化和 PPO 训练循环。
 
-Data Preparation
-----------------
+数据准备
+--------
 
-The ``PPORayTrainer``, as a single process, is responsible for loading a
-complete batch of samples (prompts) from the dataset and then dispatch
-to different worker_groups running on different GPUs.
+``PPORayTrainer`` 作为单个进程，负责从数据集中加载完整的样本批次（prompts），然后分发给在不同 GPU 上运行的 worker_groups。
 
-To generalize the data loading, we implement the ``RLHFDataset`` class
-to load the preprocessed parquet files, apply chat templates to the
-prompts, add padding, truncate prompts that exceed max prompt length and
-then tokenize.
+为了通用化数据加载，我们实现了 ``RLHFDataset`` 类来加载预处理过的 parquet 文件，对 prompts 应用 chat templates，添加 padding，截断超出最大 prompt 长度的 prompts，然后进行 tokenization。
 
 .. code:: python
 
@@ -27,48 +20,40 @@ then tokenize.
                                        tokenizer=self.tokenizer,
                                        config=self.config.data)
 
-Then, the dataloader will iterate the dataset under PPO mini batch size.
+然后，dataloader 将在 PPO mini batch size 的约束下迭代数据集。
 
-WorkerGroup Initialization
---------------------------
+WorkerGroup 初始化
+------------------
 
-We first introduce a basic implementation of initializing the
-``WorkerGroup`` of the actor model on a given set of GPUs.
+我们首先介绍一个在给定 GPU 集上初始化 actor 模型 `WorkerGroup` 的基本实现。
 
 .. code:: python
 
-   # max_colocate_count means the number of WorkerGroups (i.e. processes) in each RayResourcePool
-   # For FSDP backend, we recommend using max_colocate_count=1 that merge all WorkerGroups into one.
-   # For Megatron backend, we recommend using max_colocate_count>1 that can utilize different WorkerGroup for differnt models
+   # max_colocate_count 表示每个 RayResourcePool 中的 WorkerGroup（即进程）数量
+   # 对于 FSDP 后端，我们建议使用 max_colocate_count=1，将所有 WorkerGroup 合并为一个。
+   # 对于 Megatron 后端，我们建议使用 max_colocate_count>1，以便为不同的模型利用不同的 WorkerGroup
    resource_pool = RayResourcePool(process_on_nodes=[config.trainer.n_gpus_per_node] * config.trainer.nnodes,
                                    use_gpu=True,
                                    max_colocate_count=1)
-   # define actor rollout cls to be init on remote
+   # 定义将在远程初始化的 actor rollout 类
    actor_rollout_cls = RayClassWithInitArgs(cls=ActorRolloutWorker)
-   # define actor_rollout worker group
+   # 定义 actor_rollout worker group
    actor_rollout_worker_group = MegatronRayWorkerGroup(resource_pool=resource_pool,
                                                        ray_cls_with_init=actor_rollout_cls,
                                                        default_megatron_kwargs=config.actor_rollout.megatron)
 
-Different WorkerGroups, like ``actor_rollout_worker_group`` ,
-``critic_worker_group`` and ``ref_worker_group`` lies on a separate
-process in the above implementation.
+在上面的实现中，不同的 WorkerGroup，如 ``actor_rollout_worker_group``、``critic_worker_group`` 和 ``ref_worker_group`` 位于单独的进程中。
 
-The driver process can then call the distributed compute function within
-the ``actor_rollout_worker_group`` and other roles to construct the RL
-training loop.
+驱动进程随后可以调用 ``actor_rollout_worker_group`` 和其他角色的分布式计算函数来构建 RL 训练循环。
 
-For models colocated in the same set of GPUs, we further provide a
-fine-grain optimization, which merge the ``worker_group`` of different roles
-in the same process. This optimization can save the redundant
-CUDA/distributed context in different processes.
+对于驻留在同一 GPU 集中的模型，我们提供了更细粒度的优化，即将同一进程中不同角色的 `worker_group` 进行合并。此优化可以节省不同进程中的冗余 CUDA/分布式上下文。
 
 .. code:: python
 
-   # initialize WorkerGroup
-   # NOTE: if you want to use a different resource pool for each role, which can support different parallel size,
-   # you should not use `create_colocated_worker_cls`. Instead, directly pass different resource pool to different worker groups.
-   # See TODO(url) for more information.
+   # 初始化 WorkerGroup
+   # 注意：如果您想为每个角色使用不同的资源池，以支持不同的并行大小，
+   # 则不应使用 `create_colocated_worker_cls`。而是直接将不同的资源池传递给不同的 worker groups。
+   # 更多信息请参见 TODO(url)。
    all_wg = {}
    for resource_pool, class_dict in self.resource_pool_to_cls.items():
        worker_dict_cls = create_colocated_worker_cls(class_dict=class_dict)
@@ -88,34 +73,27 @@ CUDA/distributed context in different processes.
        self.rm_wg = all_wg['rm']
        self.rm_wg.init_model()
 
-   # we should create rollout at the end so that vllm can have a better estimation of kv cache memory
+   # 我们应该最后创建 rollout，以便 vllm 能够更好地估计 kv 缓存内存
    self.actor_rollout_wg = all_wg['actor_rollout']
    self.actor_rollout_wg.init_model()
 
-.. note:: For megatron backend, if we merge the ``worker_groups`` into the same processes, all the roles will utilize the same 3D parallel size. To optimize this, we may need to maintain several 3D process groups for each role in the same distributed context. If you want to use different 3D parallel size for different roles, please follow the similar architecture of the first code block to initialize each role's ``worker_group``
+.. note:: 对于 megatron 后端，如果我们把 ``worker_groups`` 合并到同一个进程中，所有角色将使用相同的 3D 并行大小。为了优化这一点，我们可能需要为同一分布式上下文中的每个角色维护几个 3D 进程组。如果您想为不同角色使用不同的 3D 并行大小，请遵循第一个代码块的类似架构来初始化每个角色的 ``worker_group``。
 
 
-PPO Training Loop
------------------
+PPO 训练循环
+------------
 
-We implement the PPO training loop by calling the functions in
-worker_group of each role. The input and output data of each function is
-a ``DataProto`` object implemented in `protocol.py <https://github.com/volcengine/verl/blob/main/verl/protocol.py>`_. In the training
-loop, trainer will dispatch/collect the data to/from different GPUs
-following the transfer protocols wrapped in the workers' functions. The
-computation of PPO micro batches is processed in ``update_actor`` and
-``update_critic`` functions.
+我们通过调用每个角色的 worker_group 中的函数来实现 PPO 训练循环。每个函数的输入和输出数据是 `protocol.py <https://github.com/volcengine/verl/blob/main/verl/protocol.py>`_ 中实现的 ``DataProto`` 对象。在训练循环中，trainer 会按照封装在 worker 函数中的传输协议，将数据分发到/从不同的 GPU 收集。PPO micro batches 的计算在 ``update_actor`` 和 ``update_critic`` 函数中进行。
 
-To extend to other RLHF algorithms, such as DPO, GRPO, please refer to
-:doc:`../advance/dpo_extension`.
+要扩展到其他 RLHF 算法，例如 DPO、GRPO，请参阅 :doc:`../advance/dpo_extension`。
 
 .. code:: python
 
    def fit(self):
        """
-       The training loop of PPO.
-       The driver process only need to call the compute functions of the worker group through RPC to construct the PPO dataflow.
-       The light-weight advantage computation is done on the driver process.
+       PPO 的训练循环。
+       驱动进程只需要通过 RPC 调用 worker group 的计算函数来构造 PPO 数据流。
+       轻量级的 advantage 计算在驱动进程上完成。
        """
        from verl.utils.tracking import Tracking
        from omegaconf import OmegaConf
@@ -127,8 +105,8 @@ To extend to other RLHF algorithms, such as DPO, GRPO, please refer to
 
        global_steps = 0
 
-       # perform validation before training
-       # currently, we only support validation using the reward_function.
+       # 在训练前进行验证
+       # 目前，我们只支持使用 reward_function 进行验证。
        if self.val_reward_fn is not None:
            val_metrics = self._validate()
            pprint(f'Initial validation metrics: {val_metrics}')
@@ -235,7 +213,7 @@ To extend to other RLHF algorithms, such as DPO, GRPO, please refer to
 
                global_steps += 1
 
-       # perform validation after training
+       # 在训练后进行验证
        if self.val_reward_fn is not None:
            val_metrics = self._validate()
            pprint(f'Final validation metrics: {val_metrics}')

@@ -1,9 +1,9 @@
-Trainer Interface
-================================
+训练器接口
+==============
 
-Last updated: 06/08/2025 (API docstrings are auto-generated).
+最后更新：2025 年 8 月 6 日（API docstrings 自动生成）。
 
-Trainers drive the training loop. Introducing new trainer classes in case of new training paradiam is encouraged.
+训练器负责驱动训练循环。鼓励在出现新的训练范式时引入新的训练器类。
 
 .. autosummary::
    :nosignatures:
@@ -11,7 +11,7 @@ Trainers drive the training loop. Introducing new trainer classes in case of new
    verl.trainer.ppo.ray_trainer.RayPPOTrainer
 
 
-Core APIs
+核心 API
 ~~~~~~~~~~~~~~~~~
 
 .. autoclass:: verl.trainer.ppo.ray_trainer.RayPPOTrainer

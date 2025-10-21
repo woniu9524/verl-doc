@@ -1,32 +1,32 @@
-# Upgrading to vllm >= 0.7
+# 升级到 vllm >= 0.7
 
-Note: verl+vllm 0.8.3 is now stable. Please see ``docs/README_vllm0.8.md`` for upgrade guide.
+请注意：verl+vllm 0.8.3 已稳定，请参阅 ``docs/README_vllm0.8.md`` 获取升级指南。
 
-## Installation
+## 安装
 
-Note: At time of writing, verl+vllm 0.7.x supports **FSDP** for training and **vLLM** for rollout.
+请注意：在撰写本文时，verl+vllm 0.7.x 支持用于训练的 **FSDP** 和用于放映的 **vLLM**。
 
 ```
-# Create the conda environment
+# 创建 conda 环境
 conda create -n verl python==3.10
 conda activate verl
 
-# Install verl
+# 安装 verl
 git clone https://github.com/volcengine/verl.git
 cd verl
 pip3 install -e .
 
-# Install the latest stable version of vLLM
-pip3 install vllm==0.7.3 
+# 安装最新稳定版 vLLM
+pip3 install vllm==0.7.3
 
-# Install flash-attn
+# 安装 flash-attn
 pip3 install flash-attn --no-build-isolation
 
 ```
 
-Note that if you are installing lower versions of vLLM (0.7.0, 0.7.1, 0.7.2), you need to make some tiny patches manually on vllm (/path/to/site-packages/vllm after installation) after the above steps:
+请注意，如果您安装的是较低版本的 vLLM（0.7.0、0.7.1、0.7.2），在执行完上述步骤后，需要手动对 vLLM（安装后的路径是 `/path/to/site-packages/vllm`）进行一些微小的修改：
 
-- vllm/distributed/parallel_state.py: Remove the assertion below:
+- vllm/distributed/parallel_state.py：删除以下断言：
 
 ```
 if (world_size
@@ -38,14 +38,14 @@ if (world_size
 
 ```
 
-- vllm/executor/uniproc_executor.py: change `local_rank = rank` to `local_rank = int(os.environ["LOCAL_RANK"])`
-- vllm/model_executor/model_loader/weight_utils.py: remove the `torch.cuda.empty_cache()` in `pt_weights_iterator`
+- vllm/executor/uniproc_executor.py：将 `local_rank = rank` 改为 `local_rank = int(os.environ["LOCAL_RANK"])`
+- vllm/model_executor/model_loader/weight_utils.py：删除 `pt_weights_iterator` 中的 `torch.cuda.empty_cache()`
 
-## Features
+## 功能
 
-### Use cuda graph
+### 使用 cuda graph
 
-After installation, examples using FSDP as training backends can be used. By default, the `enforce_eager` is set to True, which disables the cuda graph. To enjoy cuda graphs and the sleep mode of vLLM>=0.7, add the following lines to the bash script:
+安装完成后，即可使用 FSDP 作为训练后端。默认情况下，`enforce_eager` 设置为 True，这将禁用 cuda graph。要启用 vLLM>=0.7 的 cuda graphs 和 sleep 模式，请在 bash 脚本中添加以下行：
 
 ```
 actor_rollout_ref.rollout.enforce_eager=False \
@@ -53,13 +53,13 @@ actor_rollout_ref.rollout.free_cache_engine=True \
 
 ```
 
-For a typical job like examples/ppo_trainer/run_qwen2-7b_seq_balance.sh, the rollout generation time is 85 seconds with vLLM0.7.0. By enabling the cudagraph, the generation duration is further reduced to 62 seconds.
+对于像 examples/ppo_trainer/run_qwen2-7b_seq_balance.sh 这样的典型任务，使用 vLLM0.7.0 的放映生成时间为 85 秒。通过启用 cudagraph，生成时间进一步缩短到 62 秒。
 
-**Note:** Currently, if the `n` is greater than 1 in `SamplingParams` in vLLM>=0.7, there is a potential performance issue on the stability of rollout generation time (Some iterations would see generation time bursts) using vLLM's V0 Engine.
+**注意**：目前，如果 vLLM>=0.7 中的 `SamplingParams` 的 `n` 大于 1，在使用 vLLM 的 V0 引擎时，放映生成时间的稳定性可能存在性能问题（某些迭代会看到生成时间激增）。
 
-### Use vLLM V1 Engine
+### 使用 vLLM V1 引擎
 
-Using the vLLM V1 engine can avoid instability issues and achieve additional performance improvements. To use the V1 engine, you can first uninstall the previously installed vLLM and then follow the steps below to install the newer version.
+使用 vLLM V1 引擎可以避免不稳定性问题并获得额外的性能提升。要使用 V1 引擎，您可以先卸载之前安装的 vLLM，然后按照以下步骤安装新版本。
 
 ```
 git clone https://github.com/vllm-project/vllm.git
@@ -69,5 +69,5 @@ sed -i "903a\    data_parallel_size = world_size // pipeline_model_parallel_size
 VLLM_USE_PRECOMPILED=1 pip install --editable .
 ```
 
-Then you can enable the V1 engine by setting `export VLLM_USE_V1=1`. In some benchmark tests, the V1 engine demonstrates a 1.5x speed improvement over the vLLM V0 engine.
-The stable support of the vLLM V1 engine is available on verl main.
+然后，您可以通过设置 `export VLLM_USE_V1=1` 来启用 V1 引擎。在一些基准测试中，V1 引擎相比 vLLM V0 引擎显示出 1.5 倍的速度提升。
+verl main 分支已支持 vLLM V1 引擎。

@@ -1,15 +1,15 @@
-Reward Loop
-===========
+奖励循环
+========
 
-Last updated: 10/10/2025.
+最后更新：2025年10月10日。
 
 .. warning::
-   Reward Loop is still in progress.
+   奖励循环仍在进行中。
 
-Reward Loop is designed for more flexible and easy-to-use reward computation.
+奖励循环旨在实现更灵活、更易用的奖励计算。
 
-**Design goal**:
+**设计目标**：
 
-- Support more efficient reward computation through asynchronous design
-- Provide more flexible reward model interface for user costimized reward function
-- Provide request level load balance between multiple reward servers
+- 通过异步设计支持更高效的奖励计算
+- 为用户定制的奖励函数提供更灵活的奖励模型接口
+- 在多个奖励服务器之间提供请求级别的负载均衡

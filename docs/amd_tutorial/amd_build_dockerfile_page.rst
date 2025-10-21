@@ -1,14 +1,14 @@
-Getting started with AMD (ROCM Kernel)
+开始使用 AMD (ROCM Kernel)
 =====================================================
 
-Last updated: 07/06/2025.
+最后更新时间：2025年06月07日。
 
-Author: `Yusheng Su <https://yushengsu-thu.github.io/>`_
+作者：`Yusheng Su <https://yushengsu-thu.github.io/>`_
 
-Setup
+设置
 -----
 
-If you run on AMD GPUs (MI300) with ROCM platform, you cannot use the previous quickstart to run verl. You should follow the following steps to build a docker and set ``RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES`` or ``RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES`` when starting ray in verl's RLHF training.
+如果您在 ROCM 平台上使用 AMD GPU (MI300)，则不能使用之前的快速入门指南来运行 verl。您应该按照以下步骤构建 Docker 镜像，并在 verl 的 RLHF 训练中启动 Ray 时设置 ``RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES`` 或 ``RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES``。
 
 
 docker/Dockerfile.rocm
@@ -32,24 +32,24 @@ docker/Dockerfile.rocm
     ############################################
 
     ###########################################
-    ##########Install TransformerEngine########
+    ##########安装 TransformerEngine##########
     ###########################################
     WORKDIR /workspace/
-    # transformer-engine install
+    # transformer-engine 安装
     # https://github.com/ROCm/TransformerEngine
-    RUN rm -rf TransformerEngine 
+    RUN rm -rf TransformerEngine
     RUN git clone --recursive https://github.com/ROCm/TransformerEngine.git
     WORKDIR /workspace/TransformerEngine
     git checkout 236178e5
     # git checkout bb061ade
     # git checkout 864405c
-    ENV NVTE_FRAMEWORK=pytorch 
-    ENV NVTE_ROCM_ARCH=gfx942 
+    ENV NVTE_FRAMEWORK=pytorch
+    ENV NVTE_ROCM_ARCH=gfx942
     ENV NVTE_USE_HIPBLASLT=1
-    ENV NVTE_USE_ROCM=1  
+    ENV NVTE_USE_ROCM=1
     # export CMAKE_PREFIX_PATH="/opt/rocm:/opt/rocm/hip:/usr/local:/usr:${CMAKE_PREFIX_PATH:-}"
     ENV CMAKE_PREFIX_PATH="/opt/rocm:/opt/rocm/hip:/usr/local:/usr"
-    RUN MAX_JOBS=$(MAX_JOBS) pip install . -vvv 
+    RUN MAX_JOBS=$(MAX_JOBS) pip install . -vvv
     WORKDIR /workspace/
     ###########################################
     ###########################################
@@ -60,13 +60,13 @@ docker/Dockerfile.rocm
 
 
     ####################################################################################
-    ################Install vllm - sglang require vllm 0.6.7 dependency#################
+    ################ 安装 vllm - sglang 需要 vllm 0.6.7 依赖 #################
     ####################################################################################
-    #### Require vllm 0.6.7 - checkout 113274a0
+    #### 需要 vllm 0.6.7 - checkout 113274a0
     WORKDIR /workspace/
     RUN rm -rf vllm
     RUN pip uninstall -y vllm
-    # Refer to here (down-grade vllm to 0.6.3): https://docs.vllm.ai/en/v0.6.3/getting_started/amd-installation.html
+    # 参考这里 (降级 vllm 到 0.6.3)：https://docs.vllm.ai/en/v0.6.3/getting_started/amd-installation.html
     RUN git clone https://github.com/ROCm/vllm.git
     # git clone https://github.com/vllm-project/vllm.git
     WORKDIR /workspace/vllm
@@ -76,7 +76,7 @@ docker/Dockerfile.rocm
     ENV MAX_JOBS=${MAX_JOBS}
     RUN pip install "boto3>=1.26.0"
     RUN pip install setuptools_scm
-    # will add src into py. You can delete the repo
+    # 会在 py 中添加 src。您可以删除此仓库
     RUN python3 setup.py install
     WORKDIR /workspace/
     ####################################################################################
@@ -86,7 +86,7 @@ docker/Dockerfile.rocm
 
 
     ###########################################
-    ############For hack docker################
+    ############用于 hack docker ################
     ###########################################
     RUN pip install setuptools==75.8.0
     ###########################################
@@ -96,9 +96,9 @@ docker/Dockerfile.rocm
 
 
     ###########################################
-    ############build sgalng###################
+    ############构建 sgalng ###################
     ###########################################
-    # Set environment variables
+    # 设置环境变量
     ENV BASE_DIR=/sgl-workspace
     ENV BUILD_TYPE=all
     ENV SGL_REPO=https://github.com/sgl-project/sglang
@@ -107,7 +107,7 @@ docker/Dockerfile.rocm
     ENV TRITON_COMMIT=improve_fa_decode_3.0.0
     ENV AITER_REPO=https://github.com/ROCm/aiter.git
     ENV AITER_COMMIT=v0.1.2
-    # v0.1.2 version - commit id: 9d11f47
+    # v0.1.2 版本 - commit id: 9d11f47
     # ENV AITER_COMMIT=9d11f47
     ENV HIP_FORCE_DEV_KERNARG=1
     ENV HSA_NO_SCRATCH_RECLAIM=1
@@ -125,12 +125,12 @@ docker/Dockerfile.rocm
     ENV AMDGPU_TARGETS=gfx942
     ENV ROCM_ARCH=gfx942
     ENV PYTORCH_ROCM_ARCH="gfx90a;gfx942"
-    # Switch to working directory
+    # 切换工作目录
     WORKDIR /sgl-workspace
-    # Clean and create directory
+    # 清理并创建目录
     RUN rm -rf /sgl-workspace && mkdir -p /sgl-workspace
 
-    # Clone and build sglang
+    # 克隆并构建 sglang
     RUN git clone ${SGL_REPO} \
         && cd sglang \
         && git checkout ${SGL_BRANCH} || echo "Using default branch" \
@@ -148,9 +148,9 @@ docker/Dockerfile.rocm
         && cp -r /sgl-workspace/sglang /sglang \
         && python -m pip cache purge
 
-    # Install common Python packages
+    # 安装常用 Python 包
     RUN pip install IPython orjson python-multipart torchao pybind11
-    # Rebuild Triton
+    # 重新构建 Triton
     RUN pip uninstall -y triton || true \
         && git clone ${TRITON_REPO} \
         && cd triton \
@@ -161,8 +161,8 @@ docker/Dockerfile.rocm
     # ENV HIPCC_COMPILE_FLAGS_APPEND="--offload-arch=gfx942 --amdgpu-lower-module-lds-strategy=1"
     # ENV HIPCC_COMPILE_FLAGS_APPEND="--offload-arch=gfx942"
 
-    # Build aiter
-    #version: Commit 9d11f47
+    # 构建 aiter
+    # 版本：Commit 9d11f47
         # && git checkout ${AITER_COMMIT} \
     RUN pip uninstall -y aiter || true
     RUN git clone ${AITER_REPO} \
@@ -173,13 +173,13 @@ docker/Dockerfile.rocm
         && PREBUILD_KERNELS=1 GPU_ARCHS=gfx942 python3 setup.py install \
         && cd /sgl-workspace
 
-    # Copy MI300X config 
+    # 复制 MI300X 配置
     RUN find /sgl-workspace/sglang/python/sglang/srt/layers/quantization/configs/ \
             /sgl-workspace/sglang/python/sglang/srt/layers/moe/fused_moe_triton/configs/ \
             -type f -name '*MI300X*' | \
             xargs -I {} sh -c 'vf_config=$(echo "$1" | sed "s/MI300X/MI300X_VF/"); cp "$1" "$vf_config"' -- {}
 
-    # Environment setup complete.
+    # 环境设置完成。
     RUN echo "Environment setup complete."
 
     WORKDIR /workspace/
@@ -193,14 +193,14 @@ docker/Dockerfile.rocm
 
 
     ###########################################
-    ###############vllm v0.8.5#################
+    ############### vllm v0.8.5 #################
     ###########################################
     WORKDIR /workspace/
 
-    ENV VLLM_TARGET_DEVICE=rocm 
-    ENV ROCM_PATH=/opt/rocm 
+    ENV VLLM_TARGET_DEVICE=rocm
+    ENV ROCM_PATH=/opt/rocm
     ENV SETUPTOOLS_SCM_PRETEND_VERSION=0.8.5.dev
-    # Find the repo path in: DockerFile/Dockerfile.rocm_yang
+    # 在以下位置查找仓库路径：Dockerfile/Dockerfile.rocm_yang
     # RUN git clone https://github.com/RLFoundation/vllm-patch.git
     RUN pip uninstall -y vllm || true
     RUN rm -rf vllm-patch
@@ -220,7 +220,7 @@ docker/Dockerfile.rocm
 
 
     #########################################
-    #### Install megatron-core###############
+    #### 安装 megatron-core###############
     #########################################
     RUN pip uninstall -y megatron-core && \
         git clone https://github.com/yushengsu-thu/Megatron-LM-amd_version.git && \
@@ -235,23 +235,23 @@ docker/Dockerfile.rocm
 
 
     #######################################
-    ################apex###################
+    ################ apex ##################
     #######################################
     WORKDIR /workspace/
     RUN pip uninstall -y apex && \
         git clone git@github.com:ROCm/apex.git && \
         cd apex && \
         python setup.py install && \
-        cd /workspace/ 
+        cd /workspace/
     #######################################
     #######################################
     #######################################
 
 
     ################################################################################
-    ###########################Add torch_memory_saver###############################
+    ########################### 添加 torch_memory_saver ############################
     ################################################################################
-    # Set environment variables
+    # 设置环境变量
     ENV HIPCC_COMPILE_FLAGS_APPEND="--amdgpu-target=gfx90a;gfx942 -D__HIP_PLATFORM_AMD__"
     ENV CFLAGS="-D__HIP_PLATFORM_AMD__"
     ENV CXXFLAGS="-D__HIP_PLATFORM_AMD__"
@@ -263,18 +263,18 @@ docker/Dockerfile.rocm
 
 
     ########################################
-    ######Install ray#######################
+    ###### 安装 ray #######################
     ########################################
-    # need to add this patch: https://github.com/ray-project/ray/pull/53531/files
+    # 需要添加此补丁：https://github.com/ray-project/ray/pull/53531/files
     RUN pip uninstall ray -y
-    RUN pip install "ray[data,train,tune,serve]>=2.47.0" 
+    RUN pip install "ray[data,train,tune,serve]>=2.47.0"
     ########################################
     ########################################
     ########################################
 
 
     ##########################################
-    #######Install other dependencies#########
+    ####### 安装其他依赖 #####################
     ##########################################
     RUN pip install "tensordict==0.6.2" --no-deps && \
         pip install accelerate \
@@ -292,11 +292,11 @@ docker/Dockerfile.rocm
         wandb \
         orjson \
         pybind11
-        
+
     WORKDIR /workspace/
     RUN git clone https://github.com/volcengine/verl.git && \
         cd verl && \
-        pip install -e . 
+        pip install -e .
     ##########################################
     ##########################################
     ##########################################
@@ -305,18 +305,18 @@ docker/Dockerfile.rocm
     CMD ["/usr/bin/bash"]
 
 
-Build the image:
+构建镜像：
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: bash
 
     docker docker/build -t verl-rocm .
 
-Run the container
+运行容器
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Note: You can pull the docker from this DockerHub: [RLSys Foundation](https://hub.docker.com/u/yushengsuthu)
-Pull the image:
+注意：您可以在此 DockerHub 上拉取 Docker 镜像：[RLSys Foundation](https://hub.docker.com/u/yushengsuthu)
+拉取镜像：
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. code-block:: bash
@@ -325,11 +325,11 @@ Pull the image:
 
     docker tag rlsys/verl:verl-0.4.1_ubuntu-22.04_rocm6.3.4-numa-patch_vllm0.8.5_sglang0.4.6.post4 verl-rocm:latest
 
-Run the container
+运行容器
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
-Optional: Running without root and with user permissions
+可选：在无 root 和用户权限下运行
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. code-block:: bash
@@ -349,16 +349,16 @@ Optional: Running without root and with user permissions
       verl-rocm \
       /bin/bash
 
-(Optional): If you do not want to root mode and require assign yourself as the user
-Please add ``-e HOST_UID=$(id -u)`` and ``-e HOST_GID=$(id -g)`` into the above docker launch script. 
+(可选)：如果您不想在 root 模式下运行，并需要将自己分配为用户
+请在上面的 docker 启动脚本中添加 ``-e HOST_UID=$(id -u)`` 和 ``-e HOST_GID=$(id -g)``。
 
-Example
+示例
 -------
 
-Due to to special setting in AMD (ROCM) torch, 
-1. If your ``ray>=2.45.0`` (default), you need to set ``RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES`` when starting ray in verl's RLHF training and add this [patch](https://github.com/ray-project/ray/pull/53531/files).
-2. If your ``ray<2.45.0``, you need to set ``RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES`` when starting ray in verl's RLHF training.
-Inference ``$ENGINE`` can be ``vllm`` or ``sglang``. We choose ``vllm`` as default in the following examples.
+由于 AMD (ROCM) PyTorch 的特殊设置，
+1. 如果您的 ``ray>=2.45.0``（默认），在 verl 的 RLHF 训练中启动 Ray 时，需要设置 ``RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES`` 并添加此 [补丁](https://github.com/ray-project/ray/pull/53531/files)。
+2. 如果您的 ``ray<2.45.0``，在 verl 的 RLHF 训练中启动 Ray 时，需要设置 ``RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES``。
+推理时 ``$ENGINE`` 可以是 ``vllm`` 或 ``sglang``。我们在下面的示例中选择 ``vllm`` 作为默认值。
 
 
 
@@ -368,16 +368,16 @@ PPO
 .. code-block:: bash
 
     YOUR_PROJECT_NAME=r1-verl-ppo-upstream
-    YOUR_RUN_NAME=r1-training_ppo-upstream 
+    YOUR_RUN_NAME=r1-training_ppo-upstream
     # export HYDRA_FULL_ERROR=1
 
     export HIP_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
-    
+
     # [ray] < 2.45.0
     #export RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES=1
 
     # [ray] >= 2.45.0
-    export RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES=1 # Patch with https://github.com/ray-project/ray/pull/52794
+    export RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES=1 # 使用 https://github.com/ray-project/ray/pull/52794 进行补丁
 
     GPUS_PER_NODE=8
     MODEL_PATH=Qwen/Qwen2.5-0.5B-Instruct
@@ -423,7 +423,7 @@ GRPO
     YOUR_PROJECT_NAME=r1-verl-grpo-upstream
     YOUR_RUN_NAME=r1-training_grpo-upstream
     # export HYDRA_FULL_ERROR=1
-    # export FSDP_VERBOSE=1 
+    # export FSDP_VERBOSE=1
 
     #export HIP_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 
@@ -431,7 +431,7 @@ GRPO
     #export RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES=1
 
     # [ray] >= 2.45.0
-    export RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES=1 # Patch with https://github.com/ray-project/ray/pull/52794
+    export RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES=1 # 使用 https://github.com/ray-project/ray/pull/52794 进行补丁
 
     GPUS_PER_NODE=8
     MODEL_PATH=Qwen/Qwen2.5-0.5B-Instruct
@@ -439,7 +439,7 @@ GRPO
     python3 examples/data_preprocess/gsm8k.py --local_save_dir data/gsm8k
     python3 -c "import transformers; transformers.pipeline('text-generation', model='$MODEL_PATH')"
     ENGINE=vllm #sglang
-    
+
     python3 -m verl.trainer.main_ppo \
         algorithm.adv_estimator=grpo \
         data.train_files=data/gsm8k/train.parquet \
@@ -479,24 +479,24 @@ GRPO
 
 
 
-Multi-node training: slurm with Docker/Podman container
+多节点训练：使用 Docker/Podman 容器进行 Slurm 集群
 ---------------------------------------------------------------------------------------
 
-If you want to run multi-node training with slurm, you can use the following script. 
+如果您想使用 Slurm 进行多节点训练，可以使用以下脚本。
 
 .. note::
-    1. You need to use ``podman`` or ``docker`` in the following script. We will release the apptainer script later.
-    2. If you want to use ``podman``, you just replace ``docker`` with ``podman`` in the following script.
+    1. 在以下脚本中，您需要使用 ``podman`` 或 ``docker``。我们稍后将发布 apptainer 脚本。
+    2. 如果您想使用 ``podman``，只需将脚本中的 ``docker`` 替换为 ``podman`` 即可。
 
-The script includes the following steps:
+该脚本包含以下步骤：
 
-1. SLURM Configuration
-2. Environment Setup
-3. Docker/Podman Container Setup
-4. Ray Cluster Initialization
-5. Data Preprocessing
-6. Model Setup
-7. Training Launch
+1. SLURM 配置
+2. 环境设置
+3. Docker/Podman 容器设置
+4. Ray 集群初始化
+5. 数据预处理
+6. 模型设置
+7. 训练启动
 
 
 slurm_script.sh
@@ -518,17 +518,17 @@ slurm_script.sh
     #SBATCH --nodelist=gpu-[0,1]
 
 
-    # load necessary modules
-    ### Run this setup
-    # [Cluster]: Use docker
+    # 加载必要的模块
+    ### 运行此设置
+    # [集群]: 使用 docker
     # docker pull docker.io/rocm/vllm:rocm6.2_mi300_ubuntu20.04_py3.9_vllm_0.6.4
 
 
     ##########################################################################
-    ###The following setting should be set in different project and cluster###
+    ###以下设置应在不同的项目和集群中进行配置###
     ##########################################################################
 
-    ### Project
+    ### 项目
     CONTAINER_NAME="multinode_verl_training"
     IMG="verl.rocm"
     DOCKERFILE="docker/Dockerfile.rocm"
@@ -537,12 +537,12 @@ slurm_script.sh
     export TRANSFORMERS_CACHE="${HOME}/.cache/huggingface"
     export HF_HOME=$TRANSFORMERS_CACHE
 
-    ### Cluster Network Setting
+    ### 集群网络设置
     export NCCL_DEBUG=TRACE
     export GPU_MAX_HW_QUEUES=2
     export TORCH_NCCL_HIGH_PRIORITY=1
     export NCCL_CHECKS_DISABLE=1
-    # export NCCL_IB_HCA=rdma0,rdma1,rdma2,rdma3,rdma4,rdma5,rdma6,rdma7 
+    # export NCCL_IB_HCA=rdma0,rdma1,rdma2,rdma3,rdma4,rdma5,rdma6,rdma7
     export NCCL_IB_HCA=mlx5_0,mlx5_1,mlx5_2,mlx5_3,mlx5_4,mlx5_5,mlx5_8,mlx5_9
     export NCCL_IB_GID_INDEX=3
     export NCCL_CROSS_NIC=0
@@ -553,42 +553,42 @@ slurm_script.sh
     export HSA_NO_SCRATCH_RECLAIM=1
     ##########################################################################
 
-    ## Assign using GPUs
+    ## 分配 GPU
     export HIP_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
 
-    ### For rocm and training script
+    ### 用于 rocm 和训练脚本
     # [ray] < 2.45.0
     #export RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES=1
 
     # [ray] >= 2.45.0
-    export RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES=1 # Patch with https://github.com/ray-project/ray/pull/52794
+    export RAY_EXPERIMENTAL_NOSET_HIP_VISIBLE_DEVICES=1 # 使用 https://github.com/ray-project/ray/pull/52794 进行补丁
 
 
-    # Build and launch the Docker container
+    # 构建并启动 Docker 容器
     srun bash -c "
-        # Exit on any error
-        set -e 
+        # 发生任何错误时退出
+        set -e
 
-        # Clean up dangling images (images with <none> tag)
+        # 清理悬空的镜像（标签为 <none> 的镜像）
         docker image prune -f
 
-        # Need to pull the docker first
+        # 需要先拉取 docker
         docker pull rlsys/verl:verl-0.4.1_ubuntu-22.04_rocm6.3.4-numa-patch_vllm0.8.5_sglang0.4.6.post4
-        
-        if ! docker images --format "{{.Repository}}:{{.Tag}}" | grep -q "${IMG}"; then
+
+        if ! docker images --format \"{{.Repository}}:{{.Tag}}\" | grep -q \"${IMG}\"; then
             echo \"Building ${IMG} image...\"
             docker build -f \"${DOCKERFILE}\" -t \"${IMG}\" .
         else
             echo \"${IMG} image already exists, skipping build\"
         fi
 
-        # Removing old container if exists
+        # 删除旧容器（如果存在）
         docker rm \"${CONTAINER_NAME}\" 2>/dev/null || true
 
-        # Checking network devices
+        # 检查网络设备
         ibdev2netdev
 
-        # Launch the docker
+        # 启动 docker
         docker run --rm -d \
         -e HYDRA_FULL_ERROR=1 \
         -e RAY_EXPERIMENTAL_NOSET_ROCR_VISIBLE_DEVICES=1 \
@@ -617,7 +617,7 @@ slurm_script.sh
         --privileged \
         -v \${HOME}:\${HOME} \
         -v \${HOME}/.ssh:/root/.ssh \
-        -w "${verl_workdir}" \
+        -w \"${verl_workdir}\" \
         --shm-size 128G \
         --name \"${CONTAINER_NAME}\" \
         \"${IMG}\" \
@@ -625,23 +625,23 @@ slurm_script.sh
 
         echo \"Container setup completed\"
     "
-        # (Optional): If you do not want to root mode and require assign yuorself as the user
-        # Please add `-e HOST_UID=$(id -u)` and `-e HOST_GID=$(id -g)` into the above docker launch script. 
+        # (可选)：如果您不想在 root 模式下运行，并需要分配您自己作为用户
+        # 请在上面的 docker 启动脚本中添加 `-e HOST_UID=$(id -u)` 和 `-e HOST_GID=$(id -g)`。
 
 
 
 
 
-    ### Ray launch the nodes before training
+    ### Ray 在训练前启动节点
 
-    # Getting the node names
+    # 获取节点名称
     nodes_array=($(scontrol show hostnames "$SLURM_JOB_NODELIST" | tr '\n' ' '))
 
     head_node=${nodes_array[0]}
     head_node_ip=$(srun --nodes=1 --ntasks=1 -w "$head_node" hostname --ip-address)
 
-    # if we detect a space character in the head node IP, we'll
-    # convert it to an ipv4 address. This step is optional.
+    # 如果我们检测到 IP 地址中有空格，我们将
+    # 将其转换为 ipv4 地址。此步骤是可选的。
     if [[ "$head_node_ip" == *" "* ]]; then
         IFS=' ' read -ra ADDR <<<"$head_node_ip"
     if [[ ${#ADDR[0]} -gt 16 ]]; then
@@ -649,7 +649,7 @@ slurm_script.sh
     else
         head_node_ip=${ADDR[0]}
     fi
-        echo "IPV6 address detected. We split the IPV4 address as $head_node_ip"
+        echo "检测到 IPV6 地址。我们将 IPV4 地址拆分为 $head_node_ip"
     fi
 
     port=6379
@@ -657,31 +657,31 @@ slurm_script.sh
     export ip_head
     echo "IP Head: $ip_head"
 
-    # make sure we set environment variables before Ray initialization
+    # 确保我们在 Ray 初始化之前设置了环境变量
 
-    # Print out all env variables
+    # 打印所有环境变量
     printenv
 
-    echo "Starting HEAD at $head_node"
+    echo "在 $head_node 启动 HEAD"
     srun --nodes=1 --ntasks=1 -w "$head_node" \
         docker exec "${CONTAINER_NAME}" \
             ray start --head --node-ip-address="$head_node_ip" --port=$port \
             --dashboard-port=8266 \
             --num-cpus "${SLURM_CPUS_PER_TASK}" --num-gpus "${SLURM_GPUS_PER_NODE}" --block &
-    # optional, though may be useful in certain versions of Ray < 1.0.
+    # 可选，但在某些 Ray 版本 < 1.0 中可能有用。
     sleep 10
 
-    # number of nodes other than the head node
+    # 其他节点的数量（头节点除外）
     worker_num=$((SLURM_JOB_NUM_NODES - 1))
 
     for ((i = 1; i <= worker_num; i++)); do
         node_i=${nodes_array[$i]}
-        echo "Debug: Starting worker on node_i = ${node_i}"
+        echo "Debug: 在 node_i = ${node_i} 上启动 worker"
         if [ -z "$node_i" ]; then
-            echo "Error: Empty node name for worker $i"
+            echo "Error: worker $i 的节点名称为空"
             continue
         fi
-        echo "Starting WORKER $i at $node_i"
+        echo "在 $node_i 启动 WORKER $i"
         srun --nodes=1 --ntasks=1 -w "$node_i" \
             docker exec "${CONTAINER_NAME}" \
                 ray start --address "$ip_head" --num-cpus "${SLURM_CPUS_PER_TASK}" --num-gpus "${SLURM_GPUS_PER_NODE}" --block &
@@ -691,52 +691,52 @@ slurm_script.sh
 
 
 
-    # Ray initlization test (See whether any error in the above execution)
-    echo "Testing Ray initialization in the slurm nodes..."
+    # Ray 初始化测试（查看上述执行中是否有错误）
+    echo "正在测试 Slurm 节点上的 Ray 初始化..."
     docker exec "${CONTAINER_NAME}" python3 -c '
     import ray
     try:
         ray.init(address="auto")
-        print("\n=== Ray Cluster Status ===")
-        print(f"Number of nodes: {len(ray.nodes())}")
+        print("\n=== Ray 集群状态 ===")
+        print(f"节点数量: {len(ray.nodes())}")
         for node in ray.nodes():
-            print("Node: {}, Status: {}".format(node["NodeManagerHostname"], node["Alive"]))
-            # print(f"Node: {node}")
+            print("节点: {}, 状态: {}".format(node["NodeManagerHostname"], node["Alive"]))
+            # print(f"节点: {node}")
         ray.shutdown()
-        print("Ray initialization successful!")
+        print("Ray 初始化成功！")
     except Exception as e:
-        print(f"Ray initialization failed: {str(e)}")
+        print(f"Ray 初始化失败: {str(e)}")
     '
-    echo "=== Ray test completed ==="
+    echo "=== Ray 测试完成 ==="
     ######
 
 
 
-    # Run data preprocessing
+    # 运行数据预处理
 
-    echo "Starting data preprocessing..."
+    echo "正在开始数据预处理..."
     docker exec "${CONTAINER_NAME}" \
         python3 "examples/data_preprocess/gsm8k.py" "--local_save_dir" "../data/gsm8k"
 
-    echo "Starting data preprocessing..."
+    echo "正在开始数据预处理..."
     docker exec "${CONTAINER_NAME}" \
         python3 "examples/data_preprocess/math_dataset.py" "--local_dir" "../data/math"
 
     train_files="../data/gsm8k/train.parquet"
     val_files="../data/gsm8k/test.parquet"
 
-    # Download and test model
-    echo "Loading model..."
+    # 下载并测试模型
+    echo "正在加载模型..."
     docker exec "${CONTAINER_NAME}" \
         python3 -c "import transformers; transformers.pipeline('text-generation', model='Qwen/Qwen2-7B-Instruct')"
     MODEL_PATH="Qwen/Qwen2-7B-Instruct"
 
-    # Set model path after pipeline test
+    # 在 pipeline 测试后设置模型路径
     MODEL_PATH="Qwen/Qwen2.5-0.5B-Instruct"
 
-    echo "== Data and model loading Done =="
+    echo "== 数据和模型加载完成 =="
 
-    echo "Start to train..."
+    echo "开始训练..."
 
     docker exec "${CONTAINER_NAME}" \
         python3 -c "import transformers; transformers.pipeline('text-generation', model='Qwen/Qwen2-7B-Instruct')"
@@ -786,11 +786,10 @@ slurm_script.sh
         trainer.total_epochs=15
 
 
-Run slurm_script.sh
+运行 slurm_script.sh
 ~~~~~~~~~~~~~~~~~~~~
-Just sbatch your slurm_script.sh
+只需使用 sbatch 提交您的 slurm_script.sh
 
 .. code-block:: bash
 
     sbatch slurm_script.sh
-

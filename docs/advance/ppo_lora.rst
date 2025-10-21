@@ -1,60 +1,59 @@
-RL(HF) algorithms with LoRA Support
+RL (HF) 算法支持 LoRA
 ===========================================
 
-Last updated: 06/05/2025.
+最后更新时间：2025 年 5 月 6 日。
 
-We support LoRA (Low-Rank Adaptation) for reinforcement learning algorithms such as PPO, GRPO, and others.
+我们支持 PPO、GRPO 等强化学习算法的 LoRA (Low-Rank Adaptation) 功能。
 
-LoRA is a parameter-efficient fine-tuning technique that injects trainable low-rank matrices into pre-trained weights (typically linear layers). This reduces memory footprint and compute cost, making it possible to fine-tune large models with limited hardware.
+LoRA 是一种参数高效的微调技术，它将可训练的低秩矩阵注入预训练权重（通常是线性层）。这可以减少内存占用和计算成本，从而有可能在硬件有限的情况下微调大型模型。
 
-The benefits this brings include:
+其带来的好处包括：
 
-- reinforcement learning with very large models (e.g. 70B+) with modest hardware (e.g. 8x80G GPUs),
-- enable larger batch sizes due to reduced memory usage,
-- simplify model transfer and deployment, as only LoRA adapters need to be saved,
-- Combine with techniques like `SLoRA <https://arxiv.org/abs/2311.03285>`_ or `CCoE <https://arxiv.org/abs/2407.11686>`_ to serve multiple LoRA adapters efficiently
+- 使用适中的硬件（例如 8x80G GPUs）即可对非常大的模型（例如 70B+）进行强化学习。
+- 由于内存使用减少，可以启用更大的批次大小 (batch sizes)。
+- 简化模型传输和部署，因为只需保存 LoRA 适配器。
+- 结合 `SLoRA <https://arxiv.org/abs/2311.03285>`_ 或 `CCoE <https://arxiv.org/abs/2407.11686>`_ 等技术，可以高效地服务多个 LoRA 适配器。
 
-This guide explains how to enable LoRA in RL training and configure related parameters.
+本指南将说明如何在 RL 训练中启用 LoRA 并配置相关参数。
 
-Usage Guide
+使用指南
 ------------------------
-1. Lora is available in the `verl.trainer.ppo.ray_trainer.RayPPOTrainer`. Examples are provided via the `verl.trainer.main_ppo` entry point.
+1. LoRA 已在 `verl.trainer.ppo.ray_trainer.RayPPOTrainer` 中提供。相关示例可通过 `verl.trainer.main_ppo` 入口点找到。
 
-2. Currently, LoRA is supported via huggingface peft, only with fsdp/fsdp2 and vllm backend (sglang support coming soon).
+2. 目前，LoRA 通过 huggingface peft 支持，仅与 fsdp/fsdp2 和 vllm 后端配合使用（sglang 支持即将推出）。
 
-- `strategy=fsdp` or `strategy=fsdp2`
+- `strategy=fsdp` 或 `strategy=fsdp2`
 - `rollout.name=vllm`
 
-3. Required configurations for LoRA:
+3. LoRA 所需的配置：
 
-- `actor_rollout_ref.model.lora_rank`: int, set to a reasonable value greater than 0 (e.g., 8, 16, 32, 64)
-- `actor_rollout_ref.model.lora_alpha`: float, the alpha term in LoRA
-- `actor_rollout_ref.rollout.load_format="safetensors"`: required. This enables vLLM to load the base model.
-- `actor_rollout_ref.model.target_modules`: the target modules for LoRA. Typically set to "all-linear".
+- `actor_rollout_ref.model.lora_rank`: int，设置为大于 0 的合理值（例如 8、16、32、64）。
+- `actor_rollout_ref.model.lora_alpha`: float，LoRA 中的 alpha 项。
+- `actor_rollout_ref.rollout.load_format="safetensors"`: 必需。此设置使 vLLM 能够加载基础模型。
+- `actor_rollout_ref.model.target_modules`: LoRA 的目标模块。通常设置为 "all-linear"。
 
-4. Recommend options:
+4. 推荐选项：
 
-- `actor_rollout_ref.model.use_shm=True`: preload the model into `/dev/shm` to improve model loading speed.
-- `actor_rollout_ref.rollout.layered_summon=True`: this enables the actor-model to gather the FSDP shards per layers when synchronizing the LoRA Adapter to vLLM, thereby reducing GPU peak memory. Recommended if the model is very large (70B+) or the GPU memory is limited (< 48GB)
+- `actor_rollout_ref.model.use_shm=True`: 将模型预加载到 `/dev/shm` 中，以提高模型加载速度。
+- `actor_rollout_ref.rollout.layered_summon=True`: 此设置使 actor-model 在将 LoRA 适配器同步到 vLLM 时，能够按层收集 FSDP 分片 (shards)，从而减少 GPU 峰值内存。如果模型非常大 (70B+) 或 GPU 内存有限 (< 48GB)，建议使用此选项。
 
-
-Best Practices and Notes
+最佳实践和注意事项
 -------------------------
 
-1. **Learning rate**: it is recommended to increase the value of learning rate by an order of magnitude.
+1. **学习率**: 建议将学习率 (learning rate) 的值提高一个数量级。
 
 2. **LoRA Rank**:
 
-- Too small a rank can hurt convergence.
-- LoRA rank recommendation from @thelongestusernameofall:
+- Rank 过小可能影响收敛。
+- 来自 @thelongestusernameofall 的 LoRA Rank 推荐：
 
-  - A very small lora_rank can lead to slower convergence or worse training performance. It is recommended to set lora_rank to be>=32. Tests have shown that for a 0.5B model, with lora_rank=32,the training convergence speed and final performance are almost identical to non-LoRA training
-  - For a 32B model,with lora_rank=128,the training convergence speed and final performance are also almost identical to non-LoRA training.
-  - More comprehensive reference results are coming soon.
+  - 非常小的 lora_rank 可能导致收敛速度变慢或训练性能变差。建议将 lora_rank 设置为 >=32。测试表明，对于一个 0.5B 模型，设置 lora_rank=32 时，训练收敛速度和最终性能与非 LoRA 训练几乎相同。
+  - 对于一个 32B 模型，设置 lora_rank=128 时，训练收敛速度和最终性能也与非 LoRA 训练几乎相同。
+  - 更全面的参考结果即将推出。
 
 .. image:: https://github.com/eric-haibin-lin/verl-community/blob/f2b80b8b26829124dd393b7a795a0640eff11644/docs/lora.jpg?raw=true
 
-3. Reference configuration for RL training with the Qwen2.5-72B model using 8 x 80GB GPUs (increase lora_rank if needed):
+3. 使用 8 x 80GB GPU，针对 Qwen2.5-72B 模型进行 RL 训练的参考配置（如有需要，请增加 lora_rank）：
 
 .. code-block::
 
@@ -79,9 +78,9 @@ Best Practices and Notes
     actor_rollout_ref.ref.fsdp_config.param_offload=True \
     actor_rollout_ref.actor.ulysses_sequence_parallel_size=1 \
 
-Example Script
+示例脚本
 -------------------
 
-For an end-to-end example, refer to the script below:
+有关端到端的示例，请参阅以下脚本：
 
 examples/grpo_trainer/run_qwen2_5-3b_gsm8k_grpo_lora.sh

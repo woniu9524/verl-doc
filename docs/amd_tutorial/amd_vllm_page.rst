@@ -1,18 +1,18 @@
-verl performance tuning for AMD (ROCm Kernel)
+verl 性能调优 AMD (ROCm Kernel)
 =====================================================
 
-Last updated: 04/25/2025.
+最后更新日期: 04/25/2025.
 
-Author: `Yang Wang <https://github.com/YangWang92/>`_
+作者: `Yang Wang <https://github.com/YangWang92/>`_
 
-Patch vLLM to Enable Sleep Mode for AMD GPUs
+为 vLLM 打补丁以启用 AMD GPU 的睡眠模式
 --------------------------------------------------------------
 
-By default, verl requires vLLM to enable sleep mode, which allows vLLM to offload GPU memory to CPU memory after rollout. However, this feature is still under review by the vLLM community.
+默认情况下，verl 需要 vLLM 启用睡眠模式，该模式允许 vLLM 在 rollout 后将 GPU 内存卸载到 CPU 内存。然而，此功能仍在 vLLM 社区审查中。
 
-To enable vLLM's sleep mode, you can first use community patched code (from `this pull request <https://github.com/vllm-project/vllm/pull/12695>`_) to build vLLM from the source code in the corresponding pull request. After the patch merged in vLLM main branch, you can directly install vLLM from the latest version.
+要启用 vLLM 的睡眠模式，您可以首先使用社区打过补丁的代码（来自 `此 pull request <https://github.com/vllm-project/vllm/pull/12695>`_）从相应 pull request 的源码构建 vLLM。在补丁合并到 vLLM 主分支后，您可以直接安装最新版本的 vLLM。
 
-1. Clone the vLLM repository and build it with the following commands:
+1. 克隆 vLLM 仓库并使用以下命令进行构建：
 
 .. code-block:: bash
 
@@ -21,9 +21,9 @@ To enable vLLM's sleep mode, you can first use community patched code (from `thi
     sudo ln -sf /opt/rocm/lib/libamdhip64.so /usr/lib/libamdhip64.so
     VLLM_TARGET_DEVICE=rocm ROCM_PATH=/opt/rocm/ VLLM_GPU_LANG=HIP SETUPTOOLS_SCM_PRETEND_VERSION=0.8.4.dev python3 setup.py develop
 
-2. Additionally, make sure to use the ROCm version in your Docker image lager than or equal to ROCm 6.3.4, and we recommend to use ROCm 6.4.0 for better performance (see `this comment <https://github.com/vllm-project/vllm/pull/12695#issuecomment-2637839574>`_).
+2. 此外，请确保您的 Docker 镜像使用的 ROCm 版本大于或等于 ROCm 6.3.4，我们推荐使用 ROCm 6.4.0 以获得更好的性能（参见 `此评论 <https://github.com/vllm-project/vllm/pull/12695#issuecomment-2637839574>`_）。
 
-After the upgrade, you can verify whether sleep mode is enabled by running the following test code (from `this comment <https://github.com/vllm-project/vllm/pull/12695#issuecomment-2637839574>`_).
+升级后，您可以通过运行以下测试代码（来自 `此评论 <https://github.com/vllm-project/vllm/pull/12695#issuecomment-2637839574>`_）来验证睡眠模式是否已启用。
 
 .. code-block:: python
 
@@ -59,17 +59,17 @@ After the upgrade, you can verify whether sleep mode is enabled by running the f
 
 	run_inference("Paris is")
 
-If sleep mode is enabled, you should see the memory usage reduce after sleep.
+如果睡眠模式已启用，您应该会看到内存使用量在睡眠后有所减少。
 
-After applying the vLLM patch and completing the installation, you can enable sleep mode in verl to reduce memory overhead. This allows verl to offload unused GPU memory during rollout, significantly lowering the memory footprint during long-context training or multi-node reinforcement learning.
+应用 vLLM 补丁并完成安装后，您可以在 verl 中启用睡眠模式以减少内存开销。这允许 verl 在 rollout 期间卸载未使用的 GPU 内存，从而显著降低长上下文训练或多节点强化学习期间的内存占用。
 
 
-Enable CUDA Graph and Bypass ROCm-related issues
+启用 CUDA Graph 并绕过 ROCm 相关问题
 --------------------------------------------------------------
 
-Due to potential issues with CUDA graph capture in ROCm, we’ve found that vLLM’s CUDA graph feature cannot be enabled on multiple nodes in verl on AMD platforms with vLLM V1 mode. This leads to significantly slower rollout performance.
+由于 ROCm 中可能存在的 CUDA graph 捕获问题，我们发现 vLLM 的 CUDA graph 功能在 verl 的 AMD 平台上的多节点 vLLM V1 模式下无法启用。这导致 rollout 性能显著下降。
 
-Our investigation shows that ROCm may trigger an unexpected crash when attempting to capture large batches with CUDA graph. One workaround is to patch the LLM configuration (from `this commit <https://github.com/volcengine/verl/blob/v0.3.0.rc0/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py#L100-L115>`_).
+我们的研究表明，ROCm 在尝试使用 CUDA graph 捕获大型批次时可能会触发意外崩溃。一个变通方法是修改 LLM 配置（来自 `此提交 <https://github.com/volcengine/verl/blob/v0.3.0.rc0/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py#L100-L115>`_）。
 
 .. code-block:: python
 	
@@ -98,7 +98,7 @@ Our investigation shows that ROCm may trigger an unexpected crash when attemptin
         seed=config.get('seed', 0),
     )
 
-Then, you can choose to enable CUDA graph by setting the following environment variables (see `this page <https://github.com/volcengine/verl/blob/v0.3.0.rc0/docs/README_vllm0.8.md>`_):
+然后，您可以通过设置以下环境变量来选择启用 CUDA graph（参见 `此页面 <https://github.com/volcengine/verl/blob/v0.3.0.rc0/docs/README_vllm0.8.md>`_）：
 
 .. code-block:: bash
 

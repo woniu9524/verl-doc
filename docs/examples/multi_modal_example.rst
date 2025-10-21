@@ -1,45 +1,35 @@
-Multi-Modal Example Architecture
+多模态示例架构
 =================================
 
-Last updated: 04/28/2025.
+最后更新：2025/04/28。
 
-Introduction
+介绍
 ------------
 
-Now, verl has supported multi-modal training. You can use fsdp and 
-vllm/sglang to start a multi-modal RL task. Megatron supports is also 
-on the way.
+现在，verl 已支持多模态训练。你可以使用 fsdp 和 vllm/sglang 来启动一个多模态 RL 任务。Megatron 的支持也在进行中。
 
-Follow the steps below to quickly start a multi-modal RL task.
+请按照以下步骤快速启动一个多模态 RL 任务。
 
-Step 1: Prepare dataset
+第一步：准备数据集
 -----------------------
 
 .. code:: python
 
-    # it will be saved in the $HOME/data/geo3k folder
+    # 它将被保存在 $HOME/data/geo3k 文件夹中
     python examples/data_preprocess/geo3k.py
 
-Step 2: Download Model
+第二步：下载模型
 ----------------------
 
 .. code:: bash
 
-    # download the model from huggingface
+    # 从 huggingface 下载模型
     python3 -c "import transformers; transformers.pipeline(model='Qwen/Qwen2.5-VL-7B-Instruct')"
 
-Step 3: Perform GRPO training with multi-modal model on Geo3K Dataset
+第三步：使用多模态模型在 Geo3K 数据集上执行 GRPO 训练
 ---------------------------------------------------------------------
 
 .. code:: bash
 
-    # run the task
+    # 运行任务
     bash examples/grpo_trainer/run_qwen2_5_vl-7b.sh
-
-
-
-
-
-
-
-

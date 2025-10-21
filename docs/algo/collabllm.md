@@ -1,56 +1,55 @@
-# Recipe: CollabLLM 
+# 食谱：CollabLLM
 
-Last updated: 09/22/2025.
+最后更新：2025年9月22日。
 
-> Open-Source Algorithm Implementation & Expriement Running: [Haiquan Chen](https://github.com/chenhaiq), [Shirley Wu](https://github.com/Wuyxin)
+> 开源算法实现与实验运行：[Haiquan Chen](https://github.com/chenhaiq), [Shirley Wu](https://github.com/Wuyxin)
 
-🏠 [Homepage](https://aka.ms/CollabLLM) | 📝 [Paper](https://arxiv.org/pdf/2502.00640) | 🤗 [Datasets & Models](https://huggingface.co/collabllm) | ⭐️ [Original Implementation](https://github.com/Wuyxin/collabllm)
+🏠 [主页](https://aka.ms/CollabLLM) | 📝 [论文](https://arxiv.org/pdf/2502.00640) | 🤗 [数据集与模型](https://huggingface.co/collabllm) | ⭐️ [原始实现](https://github.com/Wuyxin/collabllm)
 
-`verl` provides a recipe for the Outstanding Paper at ICML 2025, **"CollabLLM: From Passive Responders to Active Collaborators"**. [CollabLLM](https://aka.ms/CollabLLM) is a unified fine-tuning framework that optimizes LLMs for effective and efficient multiturn collaboration with users.
+`verl` 为 ICML 2025 优秀论文 **“CollabLLM: From Passive Responders to Active Collaborators”** 提供了一个实现方法。 [CollabLLM](https://aka.ms/CollabLLM) 是一个统一的微调框架，可优化大型语言模型 (LLM)，使其能够与用户进行有效且高效的多轮协作。
 
-**Core Idea:** Models are rewarded based on how well their responses enable effective *future* collaboration with users.
+**核心思想：** 模型将根据其响应在与用户进行**未来**有效协作方面的表现获得奖励。
 
-Paper Authors: [Shirley Wu](https://cs.stanford.edu/~shirwu/), [Michel Galley](https://www.microsoft.com/en-us/research/people/mgalley/), Baolin Peng, Hao Cheng, Gavin Li, Yao Dou, Weixin Cai, [James Zou](https://www.james-zou.com/), [Jure Leskovec](https://cs.stanford.edu/people/jure/), [Jianfeng Gao](https://www.microsoft.com/en-us/research/people/jfgao/)
+论文作者：[Shirley Wu](https://cs.stanford.edu/~shirwu/), [Michel Galley](https://www.microsoft.com/en-us/research/people/mgalley/), Baolin Peng, Hao Cheng, Gavin Li, Yao Dou, Weixin Cai, [James Zou](https://www.james-zou.com/), [Jure Leskovec](https://cs.stanford.edu/people/jure/), [Jianfeng Gao](https://www.microsoft.com/en-us/research/people/jfgao/)
 
 
 ---
-## Quick Start
+## 快速开始
 
-### 0. Environment
-Make sure the required packages for `verl` are installed. Additionally, install `litellm` and export the required API keys. The API model will be used for user simulators and, optionally, LLM Judges (see the Configuration section below).
+### 0. 环境
+确保已安装 `verl` 所需的软件包。此外，请安装 `litellm` 并导出所需的 API 密钥。API 模型将用于用户模拟器，并可选择用于 LLM 裁判（请参阅下面的配置部分）。
 
-### 1. Prepare Your Dataset
+### 1. 准备你的数据集
 
-First, process your dataset using the provided script (see example commands and usage in `process_dataset.py`):
+首先，使用提供的脚本处理你的数据集（有关示例命令和用法，请参阅 `process_dataset.py`）：
 
 ```bash
 python process_dataset.py --dataset <> ... --dataset_type <sft or rl>
 ```
 
 
-**Requirements:**
-- Input: A Hugging Face multiturn dataset. Existing datasets: `collabllm/collabllm-multiturn-$DATASET`, with `DATASET` in one of [`math-hard(-large)`, `medium(-large)`, `bigcodebench(-large)`] (*-large are the datasets used in the CollabLLM paper)
-- Example format: See [collabllm-multiturn-math-hard](https://huggingface.co/datasets/collabllm/collabllm-multiturn-math-hard)
-- To generate your own dataset: Use [build_dataset.py](https://github.com/Wuyxin/collabllm/blob/main/scripts/engine/build_dataset.py) from the original CollabLLM repository
+**要求：**
+- 输入：一个 Hugging Face 多轮数据集。现有数据集：`collabllm/collabllm-multiturn-$DATASET`，其中 `DATASET` 是 [`math-hard(-large)`, `medium(-large)`, `bigcodebench(-large)`] 中的一个（`-large` 是 CollabLLM 论文中使用的Даные）
+- 示例格式：请参阅 [collabllm/collabllm-multiturn-math-hard](https://huggingface.co/datasets/collabllm/collabllm-multiturn-math-hard)
+- 生成自己的数据集：使用原始 CollabLLM 存储库中的 [build_dataset.py](https://github.com/Wuyxin/collabllm/blob/main/scripts/engine/build_dataset.py)
 
+### 2. 训练你的模型
 
-### 2. Train Your Model
-
-**(Optional) For Supervised Fine-Tuning (SFT):**
+（可选）监督微调 (SFT)：
 ```bash
 bash train_sft_collabllm.sh
 ```
 
-**For Reinforcement Learning (RL):**
+强化学习 (RL)：
 
 ```bash
 bash train_rl_collabllm.sh
 ```
 
-The RL script shows an example to train CollabLLM on `math-hard-large`. 
+RL 脚本展示了一个在 `math-hard-large` 上训练 CollabLLM 的示例。
 
-- The config to sample future conversations are in `recipe/collabllm/config/collabllm_interaction_config.yaml`. 
-- The Multiturn-aware Reward is aggregated from these three conversational-level rewards:
+- 用于采样未来对话的配置位于 `recipe/collabllm/config/collabllm_interaction_config.yaml`。
+- 多轮感知奖励 (Multiturn-aware Reward) 从以下三个对话级别奖励中聚合：
 
     ```
     +reward_model.reward_kwargs.metric_weights.accuracy=1 \
@@ -58,48 +57,48 @@ The RL script shows an example to train CollabLLM on `math-hard-large`.
     +reward_model.reward_kwargs.metric_weights.token_amount=-0.0001 \
     ```
 
-    You can remove, add, or modify the weights depending on your task. A list of implemented metrics you can already add are under `recipe/collabllm/metrics`. For example, on `medium-large`, you can replace `accuracy` with `bleu_score` via
+    你可以根据你的任务删除、添加或修改权重。你可以在 `recipe/collabllm/metrics` 下添加支持的指标列表。例如，在 `medium-large` 上，你可以通过以下方式将 `accuracy` 替换为 `bleu_score`：
     ```
-    +reward_model.reward_kwargs.metric_weights.bleu_score=1 
+    +reward_model.reward_kwargs.metric_weights.bleu_score=1
     ```
-    which will instead apply bleu score on the sampled future conversations. 
+    这将改为对采样到的未来对话应用 BLEU 分数。
 
-## Algorithm
+## 算法
 
-| Step | Name                          | Description                                                                 |
-|------|-------------------------------|-----------------------------------------------------------------------------|
-| 1    | Model response generation     | The model generates multiple responses for each prompt in a batch.          |
-| 2    | Collaborative simulation      | A user simulator (e.g., GPT or Claude) samples `num_repeat_rollouts` conversations for up to `max_user_turns` additional turns. |
-| 3    | Compute Multiturn-aware Reward | Customized conversational reward functions are applied to the sampled conversations. Rewards are aggregated, then averaged across rollouts. |
-| 4    | Update model                  | The model weights are updated using the computed multiturn-aware rewards.  |
-
----
-
-## Configuration
-
-The primary configuration is managed through the launch script `train_rl_collabllm.sh` and the YAML file `recipe/collabllm/config/collabllm_interaction_config.yaml`. Key configuration sections:
-
-| Section              | Key Parameters / Notes                                                                 |
-|----------------------|-----------------------------------------------------------------------------------------|
-| `data`               | Paths to training/validation files, batch sizes, sequence lengths.                      |
-| `actor_rollout_ref` (common) | Base model path (used for actor + initial reference), FSDP settings, optimization (LR, scheduler). |
-| `actor_rollout_ref` (CollabLLM-specific) | Hyperparameters under `actor_rollout_ref.rollout.multi_turn`: `max_user_turns`, `max_assistant_turns`, `num_repeat_rollouts`. |
-| `interaction`        | Defined in `collabllm_interaction_config.yaml`. Specifies user simulator and hyperparameters. Requires exported API keys. |
-| `reward_model`       | Manager set to `collabllm` by default. Modify `reward_model.reward_kwargs.metric_weights` for conversational rewards and weights. LLM Judge hyperparameters (e.g., `model`, `temperature`) go under `reward_model.reward_kwargs.llm_judge_kwargs`. |
-| `algorithm`          | GRPO-specific hyperparameters such as `actor_rollout_ref.rollout.n`.                    |
-| `trainer`            | Distributed training (nodes, GPUs per node), logging (WandB), checkpointing frequency.  |
+| 步骤 | 名称 | 描述 |
+|---|---|---|
+| 1 | 模型响应生成 | 模型为批处理中的每个提示生成多个响应。 |
+| 2 | 协作模拟 | 用户模拟器（例如 GPT 或 Claude）最多模拟 `max_user_turns` 轮，为每个提示采样 `num_repeat_rollouts` 次对话。 |
+| 3 | 计算多轮感知奖励 | 将自定义的对话奖励函数应用于采样到的对话。奖励会进行聚合，然后跨模拟次数取平均值。 |
+| 4 | 更新模型 | 使用计算出的多轮感知奖励来更新模型权重。 |
 
 ---
 
-## Key Files
+## 配置
 
-| File Path | Purpose |
-|-----------|---------|
-| `recipe/collabllm/collabllm_agent_loop.py` | Main logic to sample future conversations, using `CollabLLMInteraction` from `verl/interactions/collabllm_interaction.py`. |
-| `verl/workers/reward_manager/collabllm.py` | Computes rewards for future conversations, leveraging `recipe/collabllm/reward_function.py` to apply each metric. |
+主要配置通过启动脚本 `train_rl_collabllm.sh` 和 YAML 文件 `recipe/collabllm/config/collabllm_interaction_config.yaml` 进行管理。关键配置部分：
+
+| 部分 | 关键参数 / 说明 |
+|---|---|
+| `data` | 训练/验证文件路径、批处理大小、序列长度。 |
+| `actor_rollout_ref` (通用) | 基础模型路径（用于 actor + 初始参考）、FSDP 设置、优化器（学习率、调度器）。 |
+| `actor_rollout_ref` (CollabLLM 特有) | `actor_rollout_ref.rollout.multi_turn` 下的超参数：`max_user_turns`、`max_assistant_turns`、`num_repeat_rollouts`。 |
+| `interaction` | 在 `collabllm_interaction_config.yaml` 中定义。指定用户模拟器和超参数。需要导出 API 密钥。 |
+| `reward_model` | 默认管理器设置为 `collabllm`。修改 `reward_model.reward_kwargs.metric_weights` 来配置对话奖励和权重。LLM 裁判的超参数（例如 `model`、`temperature`）位于 `reward_model.reward_kwargs.llm_judge_kwargs` 下。 |
+| `algorithm` | GRPO 特有的超参数，例如 `actor_rollout_ref.rollout.n`。 |
+| `trainer` | 分布式训练（节点、每节点 GPU）、日志记录（WandB）、检查点频率。 |
 
 ---
 
-## Acknowledgement
+## 关键文件
 
-We sincerely thank the `verl` community and advisors for their contributions and guidance!
+| 文件路径 | 目的 |
+|---|---|
+| `recipe/collabllm/collabllm_agent_loop.py` | 主要逻辑，用于采样未来对话，使用 `verl/interactions/collabllm_interaction.py` 中的 `CollabLLMInteraction`。 |
+| `verl/workers/reward_manager/collabllm.py` | 计算未来对话的奖励，利用 `recipe/collabllm/reward_function.py` 来应用每个指标。 |
+
+---
+
+## 致谢
+
+我们衷心感谢 `verl` 社区和顾问的贡献和指导！

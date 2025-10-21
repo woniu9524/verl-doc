@@ -1,37 +1,32 @@
-.. _checkpoint-page:
+_checkpoint-page:
 
-Using Checkpoints to Support Fault Tolerance Training
-=====================================================
+使用 Checkpoints 支持容错训练
+=================================
 
-Last updated: 06/25/2025.
+最后更新: 06/25/2025.
 
-There could be training errors or machine failure during the whole RLHF training process, 
-so it is recommended to enable checkpoints to minimize your loss.
+在整个 RLHF 训练过程中可能会出现训练错误或机器故障，因此建议启用 checkpoints 以最大程度地减少损失。
 
-The API Interface has already been listed in :ref:`config-explain-page`,
-and we will not repeat them. But there are still some technique details
-we hope to clarify.
+API 接口已在 :ref:`config-explain-page` 中列出，此处不再重复。但仍有一些技术细节希望在此澄清。
 
 .. note:: 
 
-    Notice that the ``checkpoint.contents`` field has no effect to FSDP checkpoint except ``hf_model``, 
-    the other 3 fields are binded together to save and load. We recommend to include ``model``, ``optimizer`` and ``extra`` all.
+    请注意，除了 ``hf_model`` 之外，``checkpoint.contents`` 字段对 FSDP checkpoint 没有影响，其他三个字段会绑定在一起进行保存和加载。我们建议包含 ``model``、``optimizer`` 和 ``extra``。
 
-Checkpoint Saving Directory Structure
+Checkpoint 保存目录结构
 -------------------------------------
 
-Commonly, we use the ``default_local_dir`` declared in ``ppo_trainer.yaml`` or ``ppo_megatron_trainer.yml``
-to work as preffix when saving checkpoints, which is ``checkpoints/${trainer.project_name}/${trainer.experiment_name}``.
+通常，我们在保存 checkpoints 时使用 ``ppo_trainer.yaml`` 或 ``ppo_megatron_trainer.yml`` 中声明的 ``default_local_dir`` 作为前缀，其格式为 ``checkpoints/${trainer.project_name}/${trainer.experiment_name}``。
 
-So the inner checkpoint structure of **FSDP** is like:
+因此，**FSDP** 的内部 checkpoint 结构如下：
 
 .. code::
 
     checkpoints/${trainer.project_name}/${trainer.experiment_name}
     ├── global_steps_${i}
     │   ├── actor
-    │   │   ├── huggingface      # default save config and tokenizer, save huggingface model if include ``hf_model`` in checkpoint.contents
-    │   │   └── fsdp_config.json # FSDP config file, including world_size and fsdp version
+    │   │   ├── huggingface      # 默认保存配置和 tokenizer，如果 checkpoint.contents 中包含 ``hf_model``，则保存 huggingface 模型
+    │   │   └── fsdp_config.json # FSDP 配置文件，包含 world_size 和 fsdp 版本
     │   │   ├── model_world_size_{self.world_size}_rank_{self.rank}.pt
     │   │   ├── optim_world_size_{self.world_size}_rank_{self.rank}.pt
     │   │   └── extra_state_world_size_{self.world_size}_rank_{self.rank}.pt
@@ -43,30 +38,30 @@ So the inner checkpoint structure of **FSDP** is like:
     │   │   └── extra_state_world_size_{self.world_size}_rank_{self.rank}.pt
     └── latest_checkpointed_iteration.txt
 
-All model shards, optimizers and extra states are stored together, in a sharded and distributed way.
+所有模型分片、优化器和额外状态会以分片（sharded）和分布式（distributed）的方式一起存储。
 
-While **Megatron** current checkpoint structure is:
+而 **Megatron** 当前的 checkpoint 结构如下：
 
 .. code::
 
     checkpoints/${trainer.project_name}/${trainer.experiment_name}
     ├── global_steps_${i}
     │   ├── actor
-    │   │   ├── huggingface     # default save config and tokenizer, save huggingface model if include ``hf_mode`` in checkpoint.contents
-    │   │   └── dist_ckpt       # save sharded model/optimizer/rng_states, naming the same as Megatron
+    │   │   ├── huggingface     # 默认保存配置和 tokenizer，如果 checkpoint.contents 中包含 ``hf_mode``，则保存 huggingface 模型
+    │   │   └── dist_ckpt       # 保存分片模型/优化器/rng_states，命名与 Megatron 相同
     │   └── critic
     │   │   ├── huggingface
     │   │   └── dist_ckpt
     └── latest_checkpointed_iteration.txt
 
-Convert FSDP and Megatron Checkpoints to HuggingFace Format Model
+将 FSDP 和 Megatron Checkpoints 转换为 HuggingFace 格式模型
 -----------------------------------------------------------------
 
-We provide a tool to convert the FSDP and Megatron checkpoints to HuggingFace format model.
-The tool is located in ``verl/model_merger``. For older versions of verl that don't include fsdp_config.json in checkpoints, you can use the legacy model merger located at ``verl/scripts/legacy_model_merger.py``.
+我们提供了一个工具来将 FSDP 和 Megatron checkpoints 转换为 HuggingFace 格式模型。
+该工具位于 `verl/model_merger`。对于不包含 fsdp_config.json 的旧版本 verl checkpoint，可以使用位于 `verl/scripts/legacy_model_merger.py` 的旧版模型合并工具。
 
-The script supports two main sub-commands: `merge` (to convert and save checkpoints) and `test` (to validate merged checkpoints against a reference model).
-The arguments for the `merge` sub-command are as follows:
+该脚本支持两个主要子命令：`merge`（用于转换和保存 checkpoints）和 `test`（用于针对参考模型验证合并后的 checkpoints）。
+`merge` 子命令的参数如下：
 
 .. code:: bash
 
@@ -74,22 +69,22 @@ The arguments for the `merge` sub-command are as follows:
                          [--hf_upload_path HF_UPLOAD_PATH] [--private]
 
     options:
-    -h, --help            show this help message and exit
+    -h, --help            显示此帮助消息并退出
     --backend {fsdp,megatron}
-                            The backend of the model
+                            模型的后端
     --local_dir LOCAL_DIR
-                            Path to the saved model checkpoints
-    --tie-word-embedding  Whether to tie word embedding weights (currently only Megatron supported)
-    --is-value-model      Whether the model is a value model (currently only Megatron supported)
+                            已保存模型 checkpoints 的路径
+    --tie-word-embedding  是否绑定词嵌入权重（目前仅 Megatron 支持）
+    --is-value-model      模型是否为价值模型（目前仅 Megatron 支持）
     --use_cpu_initialization
-                            Whether to use CPU initialization for the model. This is useful for large models that cannot fit into GPU memory during initialization.
+                            是否对模型使用 CPU 初始化。这对于在初始化过程中无法放入 GPU 内存的大型模型很有用。
     --target_dir TARGET_DIR
-                            Directory to save the merged huggingface model
+                            保存合并后的 huggingface 模型的目录
     --hf_upload_path HF_UPLOAD_PATH
-                            Hugging Face repository ID to upload the model
-    --private             Whether to upload the model to a private Hugging Face repository
+                            上传模型的 Hugging Face 仓库 ID
+    --private             是否将模型上传到私有的 Hugging Face 仓库
 
-Example usage for merging Megatron checkpoints:
+合并 Megatron checkpoints 的示例用法：
 
 .. code:: bash
 
@@ -99,7 +94,7 @@ Example usage for merging Megatron checkpoints:
         --local_dir checkpoints/verl_megatron_gsm8k_examples/qwen2_5_0b5_megatron_saveload/global_step_1/actor \
         --target_dir /path/to/merged_hf_model
 
-Example usage for distributed merging Megatron checkpoints:
+分布式合并 Megatron checkpoints 的示例用法：
 
 .. code:: bash
 
@@ -109,7 +104,7 @@ Example usage for distributed merging Megatron checkpoints:
         --local_dir checkpoints/verl_megatron_gsm8k_examples/qwen2_5_0b5_megatron_saveload/global_step_1/actor \
         --target_dir /path/to/merged_hf_model
 
-Example usage for merging FSDP checkpoints:
+合并 FSDP checkpoints 的示例用法：
 
 .. code:: bash
 
@@ -119,65 +114,65 @@ Example usage for merging FSDP checkpoints:
         --target_dir /path/to/merged_hf_model
 
 
-Megatron Merger details
------------------------
+Megatron Merger 详细信息
+----------------------------
 
-Current implement of decoder layers uses ``nn.ModuleList`` to store the layers, 
-and thus the model layers on every PP rank and VPP rank starts their index from 0.
+当前解码器层（decoder layers）的实现使用 ``nn.ModuleList`` 来存储层，
+因此，每个 PP rank 和 VPP rank 上的模型层索引都从 0 开始。
 
-There are 3 ways to correct this behavior:
+有 3 种方法可以纠正此行为：
 
-1. Modify the decoder layer's state_dict, add ``offset`` to each layer's index, thus rewrite ``nn.ModuleList`` implementation.
-2. Modify the layer index when saving checkpoint and recover them when loading checkpoint.
-3. The Checkpoint merger do this work, calculate the actual ``offset`` from ``state_dict`` only, a little complex.
+1. 修改解码器层的 state_dict，为每个层的索引添加 ``offset``，从而重写 ``nn.ModuleList`` 实现。
+2. 在保存 checkpoint 时修改层索引，并在加载 checkpoint 时恢复它们。
+3. Checkpoint merger 完成此工作，仅从 ``state_dict`` 计算实际的 ``offset``，这有点复杂。
 
-Current implementation use solution 2.
+当前实现使用的是方法 2。
 
 
-HuggingFace to Megatron DistCheckpoint details
-----------------------------------------------
+HuggingFace 到 Megatron DistCheckpoint 详细信息
+------------------------------------------------------
 
-If your model is quite huge, we recommend you to use Megatron dist-checkpoint to load the model.
-Megatron dist-checkpoint supports loading with different kinds of model parallelism,
-and it is much faster than the original checkpoint loading.
+如果您的模型非常巨大，我们建议您使用 Megatron dist-checkpoint 来加载模型。
+Megatron dist-checkpoint 支持使用不同类型的模型并行（model parallelism）进行加载，
+并且比原始的 checkpoint 加载速度快得多。
 
-To convert original HuggingFace model to Megatron dist-checkpoint,
-you can use the ``scripts/converter_hf_to_mcore.py`` script. Large MoE models are temporarily supported with CPU initialization,
-which is a little slower. While we are working on a better solution to support large models.
+要将原始 HuggingFace 模型转换为 Megatron dist-checkpoint，
+您可以使用 ``scripts/converter_hf_to_mcore.py`` 脚本。大型 MoE 模型暂时支持 CPU 初始化，
+这会稍慢一些。我们正在努力提供更好的解决方案来支持大型模型。
 
-Example command to convert the model is as follows:
+转换模型的命令示例如下：
 
 .. code:: bash
 
     python scripts/converter_hf_to_mcore.py \
         --hf_model_path Qwen/Qwen1.5-MoE-A2.7B-Chat \
         --output_path /mnt/disk/Qwen/Qwen1.5-MoE-A2.7B-Chat \
-        --use_cpu_initialization    # Only work for MoE models
+        --use_cpu_initialization    # 仅适用于 MoE 模型
 
 
-Example command to distributed convert the huge model like deepseekv3 671B is as follows:
+转换为像 deepseekv3 671B 这样的大型模型的命令示例如下：
 
 .. code:: bash
 
     torchrun --nproc_per_node 1 --nnodes 8 --node_rank ${RANK} scripts/converter_hf_to_mcore.py \
         --hf_model_path deepseek-ai/DeepSeek-V3 \
         --output_path /mnt/disk/deepseek-ai/DeepSeek-V3 \
-        --use_cpu_initialization    # Only work for MoE models
+        --use_cpu_initialization    # 仅适用于 MoE 模型
 
-Original Checkpoint Utils
--------------------------
+原始 Checkpoint 工具
+--------------------------
 
-Original Checkpoint Utils refer to original checkpoint implementation in ``verl/models/[model]/megatron/checkpoint_utils``.
+原始 Checkpoint 工具（Original Checkpoint Utils）指的是 `verl/models/[model]/megatron/checkpoint_utils` 中的原始 checkpoint 实现。
 
-We only need ``[model]_loader.py`` in original checkpoint utils now, since we get rid of storing ``hf_model`` every time (which is not recommended for large model training, try only saving sharded models if you can).
+现在只需要原始 checkpoint 工具中的 ``[model]_loader.py``，因为我们不再每次都存储 ``hf_model``（不推荐用于大型模型训练，如果可能，请尝试仅保存分片模型）。
 
 .. note:: 
 
-    Note that ``[model]_loader`` only support environments where **storage clusters are able to connect with every calculation nodes**. 
-    Because it utilizes **sharded load way to minimize the loading checkpoint overhead**. 
-    Every rank loads its own data from ``state_dict`` which can be accessed by all of them.
-    While there is also no need to broadcast among DP ranks, since the saved state_dict is only produced by DP rank 0.
+    请注意，``[model]_loader`` 仅支持**存储集群可以连接到每个计算节点的**环境。
+    因为它利用**分片加载方式来最小化加载 checkpoint 的开销**。
+    每个 rank 从可以被所有 rank 访问的 ``state_dict`` 加载自己的数据。
+    同时，也没有必要在 DP rank 之间进行广播，因为保存的 state_dict 仅由 DP rank 0 生成。
 
-    For users who can **only place the huggingface model on one device**, we keep the original costly implementation in ``[model]_loader_deprecated``. In this implementation, rank 0 broadcast all weights to each tp and pp rank, and then dp rank 0 broadcast to all dp ranks. There may be at risks of OOM.
+    对于**只能将 huggingface 模型放在一个设备上的用户**，我们保留了 ``[model]_loader_deprecated`` 中原来的耗时实现。在此实现中，rank 0 将所有权重广播给每个 tp 和 pp rank，然后 dp rank 0 再广播给所有 dp rank。存在 OOM（内存溢出）的风险。
 
-    To use deprecated loader, change the import package of ``load_state_dict_to_megatron_llama``.
+    要使用已弃用的加载器，请更改 ``load_state_dict_to_megatron_llama`` 的导入包。

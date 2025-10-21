@@ -1,52 +1,52 @@
-# Upgrading to vLLM >= 0.8
+# 升级到 vLLM >= 0.8
 
-Last updated: 05/04/2025.
+最后更新：2025/04/05。
 
-## Installation
+## 安装
 
-Note: This version of verl+vLLM 0.8+ supports **FSDP** for training and **vLLM** for rollout.
+注意：此版本的 verl+vLLM 0.8+ 支持 **FSDP** 进行训练，并支持 **vLLM** 进行部署。
 
 ```bash
-# Create the conda environment
+# 创建 conda 环境
 conda create -n verl python==3.10
 conda activate verl
 
-# Install verl
+# 安装 verl
 git clone https://github.com/volcengine/verl.git
 cd verl
 pip3 install -e .
 
-# Install the latest stable version of vLLM
+# 安装最新稳定版本的 vLLM
 pip3 install vllm==0.8.3
 
-# Install flash-attn
+# 安装 flash-attn
 pip3 install flash-attn --no-build-isolation
 
 ```
 
-We have a pre-built docker image for verl+vLLM 0.8.3. You can direct import it with the following command:
+我们提供了 verl+vLLM 0.8.3 的预构建 Docker 镜像。您可以使用以下命令直接导入：
 
 ```bash
 docker pull hiyouga/verl:ngc-th2.6.0-cu126-vllm0.8.3-flashinfer0.2.2-cxx11abi0
 ```
 
-## Features
+## 功能
 
-vLLM 0.8+ supports cuda graph and V1 engine by default in verl. To enable these features, remember to add the following lines to the bash script:
+vLLM 0.8+ 在 verl 中默认支持 CUDA Граф（graph）和 V1 引擎。要启用这些功能，请记得在 bash 脚本中添加以下行：
 
 ```bash
 actor_rollout_ref.rollout.enforce_eager=False \
 actor_rollout_ref.rollout.free_cache_engine=True \
 ```
 
-and also **remove** the environment variable if it exists:
+并且，如果存在，请**移除**该环境变量：
 
-## Notes
+## 注意事项
 
-When you just directly upgrade vllm>=0.8, some dependency packages may undergo version changes. If you encounter the following problems:
+当您直接升级 vllm>=0.8 时，一些依赖包的版本可能会发生变化。如果您遇到以下问题：
 
 ```bash
 in <module> from torch.multiprocessing.reductions import ForkingPickler ImportError: cannot import name 'ForkingPickler' from 'torch.multiprocessing.reductions' (/opt/conda/lib/python3.11/site-packages/torch/multiprocessing/reductions.py)
 ```
 
-You need to upgrade `tensordict` to version 0.6.2 using the command `pip install tensordict==0.6.2`.
+您需要使用命令 `pip install tensordict==0.6.2` 将 `tensordict` 升级到 0.6.2 版本。

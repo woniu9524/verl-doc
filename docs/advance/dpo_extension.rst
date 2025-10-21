@@ -1,51 +1,36 @@
-Extend to other RL(HF) algorithms
+扩展到其他 RL(HF) 算法
 =================================
 
-Last updated: 02/25/2025.
+最后更新时间：2025 年 2 月 25 日。
 
-We already implemented the complete training pipeline of the PPO
-algorithms. To extend to other algorithms, we analyze the high-level
-principle to use verl and provide a tutorial to implement the DPO
-algorithm. Users can follow the similar paradigm to extend to other RL algorithms.
+我们已经实现了 PPO 算法完整的训练流程。为了扩展到其他算法，我们分析了 verl 的高级原理，并提供了一个实现 DPO 算法的教程。用户可以遵循类似的模式来扩展到其他 RL 算法。
 
-.. note:: **Key ideas**: Single process drives multi-process computation and data communication.
+.. note:: **核心思路**：单进程驱动多进程计算和数据通信。
 
-Overall Approach
+整体方法
 ----------------
 
-Step 1: Consider what multi-machine multi-GPU computations are needed
-for each model, such as ``generate_sequence`` , ``compute_log_prob`` and
-``update_policy`` in the actor_rollout model. Implement distributed
-single-process-multiple-data (SPMD) computation and encapsulate them
-into APIs
+步骤 1：考虑每个模型所需的多机多 GPU 计算，例如 actor_rollout 模型中的 ``generate_sequence`` 、``compute_log_prob`` 和 ``update_policy`` 。实现分布式的单进程多数据 (SPMD) 计算，并将其封装成 API。
 
-Step 2: Based on different distributed scenarios, including FSDP and 3D
-parallelism in Megatron-LM, implement single-process control of data
-interaction among multi-process computations.
+步骤 2：根据不同的分布式场景，包括 Megatron-LM 中的 FSDP 和 3D 并行，实现对多进程计算之间数据交互的单进程控制。
 
-Step 3: Utilize the encapsulated APIs to implement the control flow
+步骤 3：利用封装好的 API 来实现控制流。
 
-Example: Online DPO
--------------------
+示例：在线 DPO
+----------------
 
-We use verl to implement a simple online DPO algorithm. The algorithm
-flow of Online DPO is as follows:
+我们使用 verl 实现一个简单的在线 DPO 算法。在线 DPO 的算法流程如下：
 
-1. There is a prompt (rollout) generator which has the same weight as
-   the actor model. After a batch of prompts are fed into the generator,
-   it generates N responses for each prompt.
-2. Send all the prompts + responses to a verifier for scoring, which can
-   be reward model or a rule-based function. Then sort them in pairs to
-   form a training batch.
-3. Use this training batch to train the actor model using DPO. During
-   the process, a reference policy is needed.
+1.  存在一个 Prompt（rollout）生成器，其权重与 actor 模型相同。将一批 prompts 输入生成器后，它为每个 prompt 生成 N 个 responses。
+2.  将所有 prompts + responses 发送给一个 verifier 进行评分，它可以是 reward model 或基于规则的函数。然后将它们成对排序，形成一个训练批次。
+3.  使用这个训练批次通过 DPO 来训练 actor 模型。在此过程中，需要一个参考策略 (reference policy)。
 
-Step 1: What are the multi-machine multi-GPU computations
+步骤 1：所需的多机多 GPU 计算有哪些
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 **Sample Generator**
 
-Implementation details:
+实现细节：
 
 .. code:: python
 
@@ -62,18 +47,11 @@ Implementation details:
        def generate_sequences(self, data):
            pass
 
-Here, ``SampleGenerator`` can be viewed as a multi-process pulled up by
-``torchrun``, with each process running the same code (SPMD).
-``SampleGenerator`` needs to implement a ``generate_sequences`` API for
-the control flow to call. The implementation details inside can use any
-inference engine including vllm, sglang and huggingface. Users can
-largely reuse the code in
-verl/verl/workers/rollout/vllm_rollout/vllm_rollout.py and we won't
-go into details here.
+这里，``SampleGenerator`` 可以看作是由 ``torchrun`` 启动的多进程，每个进程运行相同的代码 (SPMD)。``SampleGenerator`` 需要实现一个 ``generate_sequences`` API 供控制流调用。内部实现细节可以使用任何推理引擎，包括 vllm、sglang 和 huggingface。用户可以很大程度上复用 verl/verl/workers/rollout/vllm_rollout/vllm_rollout.py 中的代码，这里不再赘述。
 
-**ReferencePolicy inference**
+**ReferencePolicy 推理**
 
-API: compute reference log probability
+API：计算参考对数概率 (compute reference log probability)
 
 .. code:: python
 
@@ -89,9 +67,9 @@ API: compute reference log probability
        def infer(self, data):
            return self.model(data)
 
-**Actor update**
+**Actor 更新**
 
-API: Update actor model parameters
+API：更新 actor 模型参数
 
 .. code:: python
 
@@ -103,7 +81,7 @@ API: Update actor model parameters
        def __init__(self):
            super().__init__()
            self.model = Model()
-           self.model = FSDP(self.model)  # or other distributed strategy
+           self.model = FSDP(self.model)  # 或其他分布式策略
            self.optimizer = optim.Adam(self.model.parameters(), lr=1e-3)
            self.loss_fn = xxx
            
@@ -114,48 +92,34 @@ API: Update actor model parameters
            loss.backward()
            self.optimizer.step()
 
-**Notes: How to distinguish between control processes and distributed computation processes**
+**注意：如何区分控制进程和分布式计算进程**
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-- Control processes are generally functions directly decorated with
-  ``@ray.remote``
-- Computation processes are all wrapped into a ``RayWorkerGroup``.
+-   控制进程通常是直接用 ``@ray.remote`` 装饰的函数。
+-   计算进程都封装在 ``RayWorkerGroup`` 中。
 
-Users can reuse most of the distribtued computation logics implemented
-in PPO algorithm, including FSDP and Megatron-LM backend in
-verl/verl/trainer/ppo.
+用户可以复用 PPO 算法中实现的大部分分布式计算逻辑，包括 verl/verl/trainer/ppo 中的 FSDP 和 Megatron-LM 后端。
 
-Step 2: Based on different distributed scenarios, implement single-process control of multi-process data interaction
+步骤 2：根据不同的分布式场景，实现多进程数据交互的单进程控制
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-**The core problem to solve here is how a single process sends data to
-multiple processes, drives multi-process computation, and how the
-control process obtains the results of multi-process computation.**
-First, we initialize the multi-process ``WorkerGroup`` in the control
-process.
+**这里要解决的核心问题是：单个进程如何将数据发送到多个进程，驱动多进程计算，以及控制进程如何获取多进程计算的结果。** 首先，我们在控制进程中初始化多进程 ``WorkerGroup``。
 
 .. code:: python
 
    @ray.remote(num_cpus=1)
    def main_task(config):
-       # construct SampleGenerator
+       # 构造 SampleGenerator
        resource_pool = RayResourcePool(process_on_nodes=[8] * 2)  # 16 GPUs
        ray_cls = RayClassWithInitArgs(SampleGenerator, config=config)
-       # put SampleGenerator onto resource pool
+       # 将 SampleGenerator 放入资源池
        worker_group = RayWorkerGroup(resource_pool, ray_cls)
        
-       # construct reference policy
+       # 构造参考策略
 
-As we can see, in the control process, multiple processes are wrapped
-into a ``RayWorkerGroup``. Inside this ``WorkerGroup``, there is a
-``self._workers`` member, where each worker is a RayActor
-(https://docs.ray.io/en/latest/ray-core/actors.html) of SampleGenerator.
-ray_trainer.md also provide an implementation of
-``MegatronRayWorkerGroup``.
+从图中可以看到，在控制进程中，多个进程被封装到一个 ``RayWorkerGroup`` 中。在这个 ``WorkerGroup`` 内部，有一个 ``self._workers`` 成员，其中每个 worker 都是一个 SampleGenerator 的 RayActor (https://docs.ray.io/en/latest/ray-core/actors.html)。ray_trainer.md 也提供了一个 ``MegatronRayWorkerGroup`` 的实现。
 
-Assuming the model is distributed using FSDP, and there is a batch of
-data on the control process, for data parallelism, the underlying
-calling process is:
+假设模型使用 FSDP 进行分布式部署，并且控制进程上有一批数据，对于数据并行，底层调用过程如下：
 
 .. code:: python
 
@@ -164,25 +128,19 @@ calling process is:
 
    output = []
    for d in data_list:
-       # worker_group._workers[i] is a SampleGenerator
+       # worker_group._workers[i] 是一个 SampleGenerator
        output.append(worker_group._workers[i].generate_sequences.remote(d))
 
    output = ray.get(output)
    output = torch.cat(output)
 
-Single process calling multiple processes involves the following 3
-steps:
+单进程调用多进程涉及以下 3 个步骤：
 
-1. Split the data into DP parts on the control process.
-2. Send the data to remote, call the remote computation through RPC, and
-   utilize multi-process computation.
-3. Obtain the computation results of each worker on the control process
-   and merge them.
+1.  在控制进程上将数据拆分成 DP 部分。
+2.  将数据发送到远程，通过 RPC 调用远程计算，并利用多进程计算。
+3.  在控制进程上获取每个 worker 的计算结果并合并。
 
-Frequently calling these 3 steps on the controller process greatly hurts
-code readability. **In verl, we have abstracted and encapsulated these 3
-steps, so that the worker's method + dispatch + collect can be
-registered into the worker_group**
+频繁在控制器进程中调用这 3 个步骤会严重影响代码的可读性。**在 verl 中，我们抽象并封装了这 3 个步骤，使得 worker 的方法 + 分发 + 收集可以注册到 worker_group 中。**
 
 .. code:: python
 
@@ -203,20 +161,15 @@ registered into the worker_group**
    def generate_sequences(self, data):
        pass
 
-In this way, we can directly call the method inside the worker through
-the ``worker_group`` on the control (driver) process (which is a single
-process):
+这样，我们就可以在控制（驱动）进程（这是一个单进程）上直接通过 ``worker_group`` 调用 worker 中的方法：
 
 .. code:: python
 
    output = worker_group.generate_sequences(data)
 
-This single line includes data splitting, data distribution and
-computation, and data collection.
+这一行代码包含了数据拆分、数据分发和计算，以及数据收集。
 
-Furthermore, the model parallelism size of each model is usually fixed,
-including dp, tp, pp. So for these common distributed scenarios, we have
-pre-implemented specific dispatch and collect methods,in `decorator.py <https://github.com/volcengine/verl/blob/main/verl/single_controller/base/decorator.py>`_, which can be directly used to wrap the computations.
+此外，每个模型的模型并行大小通常是固定的，包括 dp、tp、pp。因此，对于这些常见的分布式场景，我们已经在 `decorator.py <https://github.com/volcengine/verl/blob/main/verl/single_controller/base/decorator.py>`_ 中预先实现了特定的分发和收集方法，可以直接用于封装计算。
 
 .. code:: python
 
@@ -226,48 +179,44 @@ pre-implemented specific dispatch and collect methods,in `decorator.py <https://
    def generate_sequences(self, data: DataProto) -> DataProto:
        pass
 
-Here it requires the data interface to be ``DataProto``. Definition of
-``DataProto`` is in `protocol.py <https://github.com/volcengine/verl/blob/main/verl/protocol.py>`_.
+这里要求数据接口为 ``DataProto``。 ``DataProto`` 的定义在 `protocol.py <https://github.com/volcengine/verl/blob/main/verl/protocol.py>`_ 中。
 
-Step 3: Main training loop
+步骤 3：主训练循环
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-With the above training flows, we can implement the algorithm's control
-flow. It is recommended that ``main_task`` is also a ray remote process.
+有了上述训练流程，我们就可以实现算法的控制流。建议 ``main_task`` 也作为一个 ray remote 进程。
 
 .. code:: python
 
    @ray.remote(num_cpus=1)
    def main_task(config):
-       # construct SampleGenerator
+       # 构造 SampleGenerator
        resource_pool = RayResourcePool(process_on_nodes=[8] * 2)  # 16 GPUs
        ray_cls = RayClassWithInitArgs(SampleGenerator, config=config) 
-       # put SampleGenerator onto resource pool
+       # 将 SampleGenerator 放入资源池
        sample_gen = RayWorkerGroup(resource_pool, ray_cls)
        
-       # construct reference policy
+       # 构造参考策略
        ray_cls = RayClassWithInitArgs(ReferencePolicy)
        ref_policy = RayWorkerGroup(resource_pool, ray_cls)
        
-       # construct actor
+       # 构造 actor
        ray_cls = RayClassWithInitArgs(DPOActor)  
        dpo_policy = RayWorkerGroup(resource_pool, ray_cls)
        
        dataloader = DataLoader()
        
        for data in dataloader:
-           # generate data
+           # 生成数据
            data = sample_gen.generate_sequences(data)
-           # generate scores for each data 
+           # 为每个数据生成分数
            data = generate_scores(data)
-           # generate pairwise data using scores
+           # 生成成对数据
            data = generate_pairwise_data(data)
-           # generate ref_log_prob
+           # 生成 ref_log_prob
            data.batch['ref_log_prob'] = ref_policy.infer(data)
-           # update using dpo
+           # 使用 dpo 更新
            dpo_policy.update(data)
-           # logging
+           # 记录日志
 
-Here, different ``WorkerGroups`` can be placed in the same resource pool or
-in different resource pools using ``create_colocated_worker_cls``
-similar as in `ray_trainer.py <https://github.com/volcengine/verl/blob/main/verl/trainer/ppo/ray_trainer.py>`_.
+这里，不同的 ``WorkerGroups`` 可以放置在同一个资源池中，或者使用 ``create_colocated_worker_cls`` 放置在不同的资源池中，就像在 `ray_trainer.py <https://github.com/volcengine/verl/blob/main/verl/trainer/ppo/ray_trainer.py>`_ 中一样。
